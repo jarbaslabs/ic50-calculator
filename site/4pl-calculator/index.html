@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>4PL Calculator Online (Free) | ELISA Standard Curve</title>
+<meta name="description" content="Free 4PL calculator online for ELISA standard curves: fit Bottom, Top, EC50 and Hill slope, then back-calculate unknown samples with out-of-range flags.">
+<link rel="canonical" href="https://ic50.jarbaslabs.dev/4pl-calculator/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="4PL calculator online: ELISA standard curve and sample concentrations">
+<meta property="og:description" content="Paste your ELISA standards, get the 4PL fit and the figure, then paste sample ODs and get their concentrations. Free, no signup, data stays in your browser.">
+<meta property="og:url" content="https://ic50.jarbaslabs.dev/4pl-calculator/">
+<meta name="theme-color" content="#1d3557">
+<link rel="stylesheet" href="../style.css">
+<style>tr.flag td { color: #7a4b00; background: #fff8e6; } #sampleResults td:last-child { font-size: .9rem; }</style>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebApplication",
+      "name": "4PL Calculator by Jarbas Labs",
+      "url": "https://ic50.jarbaslabs.dev/4pl-calculator/",
+      "applicationCategory": "ScientificApplication",
+      "operatingSystem": "Any (web browser)",
+      "description": "Free online four-parameter logistic (4PL) calculator for ELISA and other immunoassay standard curves. Fits Bottom, Top, EC50 (inflection point) and Hill slope with R², draws the curve, and back-calculates unknown sample concentrations by inverse 4PL, flagging signals outside the curve or outside the standards. No signup; data never leaves the browser.",
+      "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+      "publisher": { "@type": "Organization", "name": "Jarbas Labs", "url": "https://jarbaslabs.dev/" }
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        { "@type": "Question", "name": "What is a 4PL curve?", "acceptedAnswer": { "@type": "Answer", "text": "A four-parameter logistic curve is an S-shaped curve defined by Bottom (signal with no analyte), Top (signal at saturation), the EC50 or inflection point (concentration halfway between them) and the Hill slope (steepness). It is the standard model for ELISA and other immunoassay standard curves." } },
+        { "@type": "Question", "name": "Why not use a linear standard curve for ELISA?", "acceptedAnswer": { "@type": "Answer", "text": "ELISA signal is only roughly linear in the middle of the range; it flattens near the blank and near saturation. A straight line through all standards misreads samples at both ends. A 4PL fit follows the whole S shape, so more of the range is usable." } },
+        { "@type": "Question", "name": "How are sample concentrations back-calculated?", "acceptedAnswer": { "@type": "Answer", "text": "By solving the fitted 4PL for X: concentration = 10^(LogEC50 - log10((Top - Bottom)/(Y - Bottom) - 1)/HillSlope), where Y is the mean signal of the sample. The result is then multiplied by your dilution factor." } },
+        { "@type": "Question", "name": "What does out of range mean?", "acceptedAnswer": { "@type": "Answer", "text": "A signal at or beyond the Bottom or Top of the curve has no concentration. A signal inside the curve but below the lowest or above the highest standard gives an extrapolated value, which is not reliable: dilute high samples and run them again, and report low ones as below the lowest standard." } }
+      ]
+    }
+  ]
+}
+</script>
+</head>
+<body>
+<a class="skip" href="#tool">Skip to the calculator</a>
+<header>
+  <p class="brand"><a href="https://jarbaslabs.dev/">Jarbas Labs</a></p>
+  <h1>4PL Calculator Online: ELISA Standard Curve</h1>
+  <p class="lede">Paste your ELISA standards (concentration and signal), get the four-parameter logistic fit and the curve,
+  then paste your samples and get their concentrations, with a clear flag when a sample is out of range.
+  Free, no account, and your data never leaves this page. Dose-response work? Use the <a href="/">IC50 calculator</a>
+  or the <a href="/ec50-calculator/">EC50 calculator</a>.</p>
+</header>
+
+<main id="tool">
+  <section class="panel" aria-labelledby="h-data">
+    <h2 id="h-data">1. Standard curve</h2>
+    <p class="hint">First column: standard concentration (not log). Next columns: signal (OD or other), one per replicate. Copy straight
+    from Excel; a header row is optional. A zero (blank) standard is left out of the fit and its mean shown.</p>
+    <label for="data" class="sr">Standard curve data</label>
+    <textarea id="data" rows="10" spellcheck="false" placeholder="Conc (pg/mL)&#9;OD1&#9;OD2&#10;15.6&#9;0.12&#9;0.13&#10;31.25&#9;0.22&#9;0.23&#10;..."></textarea>
+    <div class="grid">
+      <label>Concentration unit <input id="unit" value="pg/mL"></label>
+      <label>Signal label <input id="yLabel" value="Signal (OD 450 nm)"></label>
+    </div>
+    <div class="row">
+      <button type="button" id="example" class="secondary">Load ELISA example</button>
+      <button type="button" id="fit">Fit 4PL curve</button>
+    </div>
+    <p id="error" class="error" role="alert" hidden></p>
+  </section>
+
+  <section class="panel" id="out" aria-labelledby="h-res" hidden>
+    <h2 id="h-res">2. 4PL parameters and curve</h2>
+    <ul id="warnings" class="warnings"></ul>
+    <table id="params"><caption class="sr">Fitted 4PL parameters with 95% confidence intervals</caption>
+      <thead><tr><th>Parameter</th><th>Value</th><th>95% CI</th></tr></thead><tbody></tbody></table>
+    <p id="blankNote" class="hint"></p>
+    <div id="figure" class="figure" aria-label="Standard curve figure"></div>
+  </section>
+
+  <section class="panel" id="unknowns" aria-labelledby="h-unk" hidden>
+    <h2 id="h-unk">3. Unknown samples (back-calculation)</h2>
+    <p class="hint">One sample per line: a name, then its signal. Replicates on the same line are averaged. Copy from Excel (tabs) for names with spaces.</p>
+    <label for="samples" class="sr">Unknown sample signals</label>
+    <textarea id="samples" rows="7" spellcheck="false" placeholder="S1&#9;0.61&#9;0.60&#10;S2&#9;1.73&#9;1.80"></textarea>
+    <div class="grid">
+      <label>Dilution factor <input id="dilution" inputmode="decimal" value="1"></label>
+    </div>
+    <div class="row">
+      <button type="button" id="calc">Calculate concentrations</button>
+      <button type="button" id="copySamples" class="secondary">Copy results (for Excel)</button>
+      <span id="copied" class="hint" aria-live="polite"></span>
+    </div>
+    <p id="sampleError" class="error" role="alert" hidden></p>
+    <table id="sampleResults" hidden><caption class="sr">Back-calculated sample concentrations</caption>
+      <thead><tr><th>Sample</th><th>Mean signal</th><th id="concHead">Concentration</th><th>Status</th></tr></thead><tbody></tbody></table>
+    <p class="hint">* extrapolated: inside the curve but outside your standards. Not reliable.</p>
+  </section>
+
+  <section class="about" aria-labelledby="h-how">
+    <h2 id="h-how">How this 4PL calculator works</h2>
+    <p>Your standards are fitted by nonlinear least squares (Levenberg-Marquardt) to the four-parameter logistic model:</p>
+    <p class="eq">Y = Bottom + (Top − Bottom) / (1 + 10<sup>(LogEC50 − X) × HillSlope</sup>)</p>
+    <p>X is log<sub>10</sub> of the concentration and every replicate counts as its own point (unweighted fit). Bottom is the signal with
+    no analyte, Top the signal at saturation, EC50 the inflection point (halfway between them) and the Hill slope the steepness.
+    The 95% confidence intervals come from the asymptotic standard errors. Rising (sandwich) and falling (competitive) curves both work.</p>
+    <h3>Back-calculating unknown samples</h3>
+    <p>Each sample's mean signal Y is put through the inverse of the fitted curve:</p>
+    <p class="eq">Concentration = 10<sup>LogEC50 − log10((Top − Bottom)/(Y − Bottom) − 1) / HillSlope</sup> × dilution</p>
+    <h3>Out-of-range samples</h3>
+    <p>A signal at or beyond Bottom or Top has no concentration: it is reported as "&lt; range" or "&gt; range". A signal inside the
+    curve but below the lowest or above the highest standard is extrapolated and flagged: the curve is flat there, so small errors in
+    signal become large errors in concentration. Dilute high samples and run them again; report low ones as below the lowest standard.</p>
+    <p>The example data are made up for illustration (a sandwich ELISA from 0 to 1000 pg/mL); they are not real lab results.</p>
+    <h3>What it does not do (yet)</h3>
+    <p>Weighted fits (such as 1/Y²), 5-parameter asymmetric fits, several plates or curves at once, and automatic limits of detection.</p>
+    <h2>FAQ</h2>
+    <h3>What is a 4PL curve?</h3>
+    <p>An S-shaped curve with four parameters: Bottom, Top, EC50 (inflection point) and Hill slope. It is the usual model for ELISA standard curves.</p>
+    <h3>Why not a linear ELISA standard curve?</h3>
+    <p>The signal flattens near the blank and near saturation, so a straight line misreads samples at both ends. 4PL follows the whole S shape.</p>
+    <h3>Should I subtract the blank first?</h3>
+    <p>You can, but you do not have to: Bottom absorbs the background. Just be consistent between standards and samples.</p>
+    <h3>Is my data uploaded anywhere?</h3>
+    <p>No. The fit, the figure and the sample concentrations are computed in your browser. There is no account.</p>
+  </section>
+</main>
+
+<footer>
+  <p>By <a href="https://jarbaslabs.dev/">Jarbas Labs</a>. Free to use. Always check results that go into a paper.
+  Also: <a href="/">IC50 calculator online</a>, <a href="/ec50-calculator/">EC50 calculator online</a>.</p>
+</footer>
+
+<script type="module" src="../4pl.js"></script>
+<!-- Cloudflare Web Analytics: replace TOKEN when the site is set up (no cookies).
+<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "TOKEN"}'></script>
+-->
+</body>
+</html>

@@ -1,0 +1,84 @@
+// Inverse 4PL: back-calculate concentrations of unknown samples from a fitted standard curve
+// (ELISA and other immunoassays). Pure ES module, no dependencies.
+//
+// Forward model (x = log10(conc)): y = B + (T - B) / (1 + 10^((L - x) * h))
+// Inverse:  x = L - log10((T - B) / (y - B) - 1) / h,  defined only when y lies strictly between B and T.
+
+/** Concentration for one signal, or NaN when the signal is not strictly between Bottom and Top. */
+export function inverse4pl(p, y) {
+  const { bottom: B, top: T, logIC50: L, hill: h } = p;
+  if (!Number.isFinite(y) || !h) return NaN;
+  const lo = Math.min(B, T), hi = Math.max(B, T);
+  if (!(y > lo && y < hi)) return NaN;
+  const r = (T - B) / (y - B) - 1;
+  if (!(r > 0)) return NaN;
+  return Math.pow(10, L - Math.log10(r) / h);
+}
+
+/**
+ * Back-calculate a list of samples.
+ * @param fit  result of fit4pl (needs bottom, top, logIC50, hill, summary)
+ * @param samples  [{label, signals:number[]}]
+ * @param opts  {dilution?: number} multiplies every concentration (default 1)
+ * Each result: {label, signal (mean), conc (in the standards' unit, already times dilution) or NaN, status, note}
+ * status: 'ok' | 'extrapolated' (signal inside Bottom..Top but outside the standards' range) |
+ *         'below' / 'above' (signal at or beyond the curve's low / high asymptote: no concentration).
+ */
+export function backCalculate(fit, samples, opts = {}) {
+  const dil = opts.dilution === undefined || opts.dilution === '' ? 1 : Number(opts.dilution);
+  if (!Number.isFinite(dil) || dil <= 0) throw new Error('dilution factor must be a number greater than 0');
+  const doses = fit.summary.map(s => s.dose);
+  const cMin = Math.min(...doses), cMax = Math.max(...doses);
+  const lo = Math.min(fit.bottom, fit.top), hi = Math.max(fit.bottom, fit.top);
+  return samples.map(({ label, signals }) => {
+    const ys = signals.filter(Number.isFinite);
+    const signal = ys.length ? ys.reduce((a, b) => a + b, 0) / ys.length : NaN;
+    const c = inverse4pl(fit, signal);
+    let status, note;
+    if (!Number.isFinite(signal)) { status = 'invalid'; note = 'No numeric signal.'; }
+    else if (!Number.isFinite(c)) {
+      // Which plateau is the low-concentration end: Bottom when the curve rises (hill > 0), Top when it falls
+      // (competitive ELISA). A signal beyond that plateau means "below range", beyond the other "above range".
+      const sLow = fit.hill > 0 ? fit.bottom : fit.top;
+      const lowSide = sLow === lo ? signal <= lo : signal >= hi;
+      status = lowSide ? 'below' : 'above';
+      note = lowSide
+        ? 'Out of range: signal at or beyond the curve\'s low-concentration plateau. Report as below the lowest standard.'
+        : 'Out of range: signal at or beyond the curve\'s high-concentration plateau. Dilute the sample and run it again.';
+      if (signal > lo && signal < hi) { status = 'invalid'; note = 'Could not invert this signal.'; }
+    } else if (c < cMin * (1 - 1e-9) || c > cMax * (1 + 1e-9)) {
+      status = 'extrapolated';
+      note = c < cMin
+        ? 'Out of range: below the lowest standard (extrapolated, not reliable).'
+        : 'Out of range: above the highest standard (extrapolated). Dilute the sample and run it again.';
+    } else { status = 'ok'; note = 'Within the standard curve.'; }
+    return { label, signal, n: ys.length, conc: Number.isFinite(c) ? c * dil : NaN, status, note };
+  });
+}
+
+/**
+ * Parse pasted unknowns. One sample per line: optional label, then one or more signal values (replicates are averaged).
+ * Separators: tab, semicolon (decimal comma allowed), comma or spaces.
+ */
+export function parseSamples(text) {
+  const out = [];
+  String(text).split(/\r?\n/).forEach((line, i) => {
+    if (!line.trim()) return;
+    let cells;
+    if (/[\t;]/.test(line)) cells = line.split(/[\t;]/).map(c => c.trim().replace(/^(-?\d*),(\d+)$/, '$1.$2'));
+    // "S1 0,84 0,86": spaces separate and every comma sits between digits, so commas are decimal commas.
+    else if (/\s/.test(line.trim()) && /,/.test(line) && !/,(?!\d)|(^|\D),/.test(line.trim()))
+      cells = line.trim().split(/\s+/).map(c => c.replace(/^(-?\d*),(\d+)$/, '$1.$2'));
+    else cells = line.trim().split(/\s*,\s*|\s+/);
+    cells = cells.filter(c => c !== '');
+    const num = c => /^[-+]?(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?$/.test(c);
+    // Signals are the trailing run of numbers; anything before them is the label ("Sample 3  0.84" works).
+    let k = cells.length;
+    while (k > 0 && num(cells[k - 1])) k--;
+    const signals = cells.slice(k).map(Number);
+    if (!signals.length) return; // header or comment line
+    out.push({ label: cells.slice(0, k).join(' ') || `Sample ${out.length + 1}`, signals, line: i + 1 });
+  });
+  if (!out.length) throw new Error('no sample signals found: paste one sample per line (optional name, then the signal)');
+  return out;
+}

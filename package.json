@@ -1,0 +1,13 @@
+{
+  "name": "ic50-calculator",
+  "version": "0.1.0",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "description": "IC50 calculator online: 4PL dose-response fit and journal-ready figure, fully in the browser.",
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "build": "node build.js",
+    "serve": "node build.js && npx --yes serve dist"
+  }
+}

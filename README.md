@@ -1,0 +1,36 @@
+# IC50 Calculator (in the browser)
+
+Free online IC50 / EC50 calculator: paste dose-response data, get a four-parameter logistic (4PL) fit and a
+journal-sized figure. Everything runs in your browser: no account, no upload, no cookies.
+
+**Use it: https://ic50.jarbaslabs.dev/**
+
+- [IC50 calculator](https://ic50.jarbaslabs.dev/) (inhibition curves)
+- [EC50 calculator](https://ic50.jarbaslabs.dev/ec50-calculator/) (agonist / activation curves)
+- [4PL calculator / ELISA standard curve](https://ic50.jarbaslabs.dev/4pl-calculator/) (fit standards, back-calculate unknown samples with dilution factor and out-of-range flags)
+
+## What it does
+- 4PL fit (Levenberg-Marquardt) with Bottom, Top, LogIC50 and Hill slope, plus the 95% confidence interval of the IC50
+  (asymptotic standard error of LogIC50 times the t quantile).
+- Paste straight from Excel or Google Sheets: tab, comma, or `;` with decimal comma; optional header row.
+- Figure export as SVG or PNG (300 / 600 dpi, DPI written into the file) at journal column widths (85, 120, 180 mm).
+- Results table you can paste back into a spreadsheet, and a short methods paragraph for your paper.
+
+One curve per fit for now. No weighting (1/Y²) and no TIFF export yet.
+
+## Run locally
+Node 24, no dependencies.
+
+    npm test         # node --test
+    npm run build    # dist/ = site/ + src/ as dist/lib/
+    npm run serve    # build and serve dist/
+
+## Layout
+- `src/fit4pl.js` 4PL fit, t quantile, summaries (pure ES module, browser and Node)
+- `src/parse.js` paste parser
+- `src/plot.js` SVG figure, results table, methods text
+- `src/pngdpi.js` writes DPI into exported PNGs
+- `src/inverse4pl.js` back-calculates unknown samples from a standard curve
+- `site/` the pages
+
+Issues and corrections welcome. MIT licensed. By [Jarbas Labs](https://jarbaslabs.dev/).

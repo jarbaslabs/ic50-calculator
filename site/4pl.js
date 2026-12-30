@@ -1,0 +1,104 @@
+// /4pl-calculator/: ELISA standard curve (4PL fit) + back-calculation of unknown samples (inverse 4PL).
+// Separate from app.js so the IC50 and EC50 pages stay untouched; reuses the same engine and plot code.
+import { fit4pl } from './lib/fit4pl.js';
+import { parseTable } from './lib/parse.js';
+import { renderSVG, formatNumber } from './lib/plot.js';
+import { backCalculate, parseSamples } from './lib/inverse4pl.js';
+
+const $ = id => document.getElementById(id);
+let lastFit = null;
+
+// Illustrative sandwich ELISA standard curve: made-up duplicate ODs (not real lab data), 0 to 1000 pg/mL.
+const EXAMPLE_STD = `Conc (pg/mL)\tOD1\tOD2
+0\t0.048\t0.052
+15.6\t0.124\t0.122
+31.25\t0.221\t0.225
+62.5\t0.446\t0.435
+125\t0.827\t0.859
+250\t1.469\t1.388
+500\t1.925\t2.096
+1000\t2.536\t2.266`;
+
+// Illustrative unknowns: two in range, one near the blank, one above the top standard, one saturated.
+const EXAMPLE_SAMPLES = `Sample\tOD1\tOD2
+S1\t0.612\t0.598
+S2\t1.734\t1.802
+S3\t0.081\t0.079
+S4\t2.71\t2.69
+S5\t3.4\t3.5`;
+
+function showError(id, msg) { $(id).textContent = msg; $(id).hidden = !msg; }
+
+function unit() { return $('unit').value.trim(); }
+
+function fitCurve() {
+  showError('error', '');
+  lastFit = null;
+  try {
+    const t = parseTable($('data').value);
+    if (t.header && t.header[0]) { const m = t.header[0].match(/\(([^)]+)\)/); if (m) $('unit').value = m[1]; }
+    // Blank / zero standards cannot sit on a log axis: leave them out of the fit and say so.
+    const keep = t.doses.map(d => d > 0);
+    const blanks = t.responses.filter((_, i) => !keep[i]).flat().filter(Number.isFinite);
+    lastFit = fit4pl(t.doses.filter((_, i) => keep[i]), t.responses.filter((_, i) => keep[i]));
+    lastFit.blankMean = blanks.length ? blanks.reduce((a, b) => a + b, 0) / blanks.length : null;
+  } catch (e) {
+    $('out').hidden = true; $('unknowns').hidden = true; showError('error', e.message); return;
+  }
+  const f = lastFit, u = unit() ? ` (${unit()})` : '';
+  const ci = n => 'hill' === n || 'top' === n || 'bottom' === n ? `${formatNumber(f.ci[n][0])} to ${formatNumber(f.ci[n][1])}` : '';
+  const rows = [
+    ['Bottom (signal at zero)', formatNumber(f.bottom), ci('bottom')],
+    ['Top (signal at saturation)', formatNumber(f.top), ci('top')],
+    [`EC50 / inflection point${u}`, formatNumber(f.ic50), `${formatNumber(f.ic50CI[0])} to ${formatNumber(f.ic50CI[1])}`],
+    ['Hill slope', formatNumber(f.hill), ci('hill')],
+    ['R²', formatNumber(f.rSquared, 4), ''],
+    ['Standards used (points)', `${f.nDoses} (${f.n})`, ''],
+  ];
+  const tb = $('params').tBodies[0]; tb.innerHTML = '';
+  for (const r of rows) {
+    const tr = document.createElement('tr');
+    r.forEach((c, i) => { const cell = document.createElement(i ? 'td' : 'th'); cell.textContent = c; tr.append(cell); });
+    tb.append(tr);
+  }
+  $('blankNote').textContent = f.blankMean === null ? '' :
+    `Zero-concentration standard (blank) left out of the fit (no place on a log axis); its mean signal is ${formatNumber(f.blankMean)}.`;
+  $('warnings').innerHTML = '';
+  for (const w of f.warnings) { const li = document.createElement('li'); li.textContent = w.replace(/IC50/g, 'EC50'); $('warnings').append(li); }
+  $('figure').innerHTML = renderSVG(f, {
+    preset: 'onehalf', errorBars: 'sd', xLabel: `Concentration${u}`, yLabel: $('yLabel').value || 'Signal (OD)', unit: unit(), showIC50: true,
+  });
+  $('out').hidden = false; $('unknowns').hidden = false;
+  if ($('samples').value.trim()) calc();
+}
+
+function calc() {
+  showError('sampleError', '');
+  if (!lastFit) { showError('sampleError', 'Fit the standard curve first.'); return; }
+  let res;
+  try { res = backCalculate(lastFit, parseSamples($('samples').value), { dilution: $('dilution').value.trim() }); }
+  catch (e) { $('sampleResults').hidden = true; showError('sampleError', e.message); return; }
+  const u = unit() ? ` (${unit()})` : '';
+  $('concHead').textContent = `Concentration${u}`;
+  const tb = $('sampleResults').tBodies[0]; tb.innerHTML = '';
+  for (const r of res) {
+    const tr = document.createElement('tr');
+    if (r.status !== 'ok') tr.className = 'flag';
+    const conc = Number.isFinite(r.conc) ? (r.status === 'extrapolated' ? `${formatNumber(r.conc)} *` : formatNumber(r.conc))
+      : r.status === 'below' ? '< range' : r.status === 'above' ? '> range' : 'n/a';
+    for (const c of [r.label, formatNumber(r.signal), conc, r.note]) { const td = document.createElement('td'); td.textContent = c; tr.append(td); }
+    tb.append(tr);
+  }
+  $('sampleResults').hidden = false;
+  $('copySamples').onclick = () => copy([['Sample', 'Mean signal', `Concentration${u}`, 'Status'], ...res.map(r => [r.label, r.signal, Number.isFinite(r.conc) ? r.conc : '', r.note])].map(r => r.join('\t')).join('\n'));
+}
+
+async function copy(text) {
+  try { await navigator.clipboard.writeText(text); $('copied').textContent = 'Copied.'; }
+  catch { $('copied').textContent = 'Copy failed: select the table and copy it by hand.'; }
+  setTimeout(() => { $('copied').textContent = ''; }, 2500);
+}
+
+$('example').addEventListener('click', () => { $('data').value = EXAMPLE_STD; $('samples').value = EXAMPLE_SAMPLES; fitCurve(); });
+$('fit').addEventListener('click', fitCurve);
+$('calc').addEventListener('click', calc);

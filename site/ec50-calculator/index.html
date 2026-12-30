@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EC50 Calculator Online (Free) | Agonist Dose-Response Fit</title>
+<meta name="description" content="Free EC50 calculator online: paste agonist dose-response data, get the EC50 with 95% CI, Hill slope and R², and a journal-ready figure. No signup.">
+<link rel="canonical" href="https://ic50.jarbaslabs.dev/ec50-calculator/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="EC50 calculator online: agonist 4PL fit, 95% CI, journal-ready figure">
+<meta property="og:description" content="Paste agonist dose-response data, get the EC50 with confidence interval and a publication-ready figure. Free, no signup, data stays in your browser.">
+<meta property="og:url" content="https://ic50.jarbaslabs.dev/ec50-calculator/">
+<meta name="theme-color" content="#1d3557">
+<link rel="stylesheet" href="../style.css">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebApplication",
+      "name": "EC50 Calculator by Jarbas Labs",
+      "url": "https://ic50.jarbaslabs.dev/ec50-calculator/",
+      "applicationCategory": "ScientificApplication",
+      "operatingSystem": "Any (web browser)",
+      "description": "Free online EC50 calculator for agonist (increasing) dose-response curves. Four-parameter logistic (4PL) fit with 95% confidence interval of the EC50, Hill slope, R² and journal-sized SVG and 300 dpi PNG figures. No signup; data never leaves the browser.",
+      "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+      "publisher": { "@type": "Organization", "name": "Jarbas Labs", "url": "https://jarbaslabs.dev/" }
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        { "@type": "Question", "name": "What is the difference between EC50 and IC50?", "acceptedAnswer": { "@type": "Answer", "text": "Both are the concentration that gives a response halfway between the bottom and top plateaus of the fitted curve. EC50 is used when the response rises with dose (an agonist or activator); IC50 when it falls (an inhibitor). The same four-parameter model fits both; only the sign of the Hill slope changes." } },
+        { "@type": "Question", "name": "How is the EC50 calculated?", "acceptedAnswer": { "@type": "Answer", "text": "The data are fitted by least squares to Y = Bottom + (Top - Bottom)/(1 + 10^((LogEC50 - X) x HillSlope)), where X is log10 of the concentration. The EC50 is 10^LogEC50, with a 95% confidence interval from the asymptotic standard error of LogEC50." } },
+        { "@type": "Question", "name": "What does the Hill slope mean for an agonist curve?", "acceptedAnswer": { "@type": "Answer", "text": "It sets how steep the curve is. For a rising (agonist) curve it is positive; a value near 1 is a standard curve spanning about two log units from 10% to 90% of the response. Larger values mean a steeper curve. You can fix it, for example at 1, if your data are sparse." } },
+        { "@type": "Question", "name": "Is my data uploaded anywhere?", "acceptedAnswer": { "@type": "Answer", "text": "No. The fit and the figure are computed in your browser. Your data is never sent to a server." } }
+      ]
+    }
+  ]
+}
+</script>
+</head>
+<body data-example="ec50">
+<a class="skip" href="#tool">Skip to the calculator</a>
+<header>
+  <p class="brand"><a href="https://jarbaslabs.dev/">Jarbas Labs</a></p>
+  <h1>EC50 Calculator Online</h1>
+  <p class="lede">Paste agonist dose-response data (response rising with dose), get the EC50 with its 95% confidence interval,
+  the Hill slope and a journal-ready figure. Free, no account, and your data never leaves this page.
+  Working with an inhibitor? Use the <a href="/">IC50 calculator</a>.</p>
+</header>
+
+<main id="tool">
+  <section class="panel" aria-labelledby="h-data">
+    <h2 id="h-data">1. Your data</h2>
+    <p class="hint">First column: agonist concentration (not log). Next columns: one per replicate. Copy straight from Excel; a header row is optional; empty cells are fine.</p>
+    <label for="data" class="sr">Dose-response data</label>
+    <textarea id="data" rows="11" spellcheck="false" placeholder="Conc&#9;Rep1&#9;Rep2&#9;Rep3&#10;0.001&#9;3&#9;2&#9;4&#10;0.01&#9;8&#9;7&#9;9&#10;..."></textarea>
+    <div class="row">
+      <button type="button" id="example" class="secondary">Load agonist example</button>
+      <button type="button" id="fit">Fit curve</button>
+    </div>
+    <details>
+      <summary>Fit options</summary>
+      <div class="grid">
+        <label>Fix Top <input id="fixTop" inputmode="decimal" placeholder="free (e.g. 100)"></label>
+        <label>Fix Bottom <input id="fixBottom" inputmode="decimal" placeholder="free (e.g. 0)"></label>
+        <label>Fix Hill slope <input id="fixHill" inputmode="decimal" placeholder="free (e.g. 1)"></label>
+      </div>
+      <p class="hint">Fix Top and Bottom at 100 and 0 when your data are normalized and the plateaus are not reached.</p>
+    </details>
+    <p id="error" class="error" role="alert" hidden></p>
+  </section>
+
+  <section class="panel" id="out" aria-labelledby="h-res" hidden>
+    <h2 id="h-res">2. Results</h2>
+    <ul id="warnings" class="warnings"></ul>
+    <table id="results"><caption class="sr">Fitted parameters</caption><tbody></tbody></table>
+    <div class="row">
+      <button type="button" id="copyTable" class="secondary">Copy table (for Excel)</button>
+      <button type="button" id="copyMethods" class="secondary">Copy methods text</button>
+      <span id="copied" class="hint" aria-live="polite"></span>
+    </div>
+    <p id="methods" class="methods"></p>
+  </section>
+
+  <section class="panel" id="figpanel" aria-labelledby="h-fig" hidden>
+    <h2 id="h-fig">3. Figure</h2>
+    <div class="grid">
+      <label>Size <select id="preset"></select></label>
+      <label>Font <select id="font">
+        <option value="Arial, Helvetica, sans-serif">Arial / Helvetica</option>
+        <option value="'Times New Roman', Times, serif">Times New Roman</option>
+      </select></label>
+      <label>Error bars <select id="errorBars">
+        <option value="sd">Mean ± SD</option>
+        <option value="sem">Mean ± SEM</option>
+        <option value="none">None</option>
+      </select></label>
+      <label>Show <select id="pointsMode">
+        <option value="mean">Means</option>
+        <option value="reps">Every replicate</option>
+      </select></label>
+      <label>X axis label <input id="xLabel" value="Concentration (µM)"></label>
+      <label>Y axis label <input id="yLabel" value="Response (%)"></label>
+      <label>Concentration unit (for EC50 label) <input id="unit" value="µM"></label>
+      <label>Title (optional) <input id="title"></label>
+      <label>Y min <input id="yMin" inputmode="decimal" placeholder="auto"></label>
+      <label>Y max <input id="yMax" inputmode="decimal" placeholder="auto"></label>
+      <label class="check"><input type="checkbox" id="showIC50" checked> Mark EC50</label>
+    </div>
+    <div id="figure" class="figure" aria-label="Dose-response figure preview"></div>
+    <div class="row">
+      <button type="button" id="dlSvg">Download SVG (vector)</button>
+      <button type="button" id="dlPng" class="secondary">Download PNG (300 dpi)</button>
+      <button type="button" id="dlPng600" class="secondary">PNG (600 dpi)</button>
+    </div>
+  </section>
+
+  <section class="about" aria-labelledby="h-how">
+    <h2 id="h-how">How this EC50 calculator works</h2>
+    <p>Your points are fitted by nonlinear least squares (Levenberg-Marquardt) to the four-parameter logistic model,
+    the "log(agonist) vs. response, variable slope" equation:</p>
+    <p class="eq">Y = Bottom + (Top − Bottom) / (1 + 10<sup>(LogEC50 − X) × HillSlope</sup>)</p>
+    <p>X is log<sub>10</sub> of the concentration. Every replicate counts as its own point. When the response rises with the dose,
+    the Hill slope is positive and the midpoint is reported as the EC50. The 95% confidence interval comes from the standard error of
+    LogEC50 times the t value for n − k degrees of freedom, then converted back to concentration, so it is not symmetric around the EC50.</p>
+    <p>The example data are made up for illustration (EC50 near 0.12 µM); they are not real lab results.</p>
+    <h3>What it does not do (yet)</h3>
+    <p>Comparing several curves, EC10 to EC90 or other ECanything values, 5-parameter asymmetric fits, and weighted fits. A zero-dose
+    control cannot go on a log axis: remove that row, or use it to normalize your data.</p>
+    <h2>FAQ</h2>
+    <h3>What is the difference between EC50 and IC50?</h3>
+    <p>Both are the concentration halfway between the fitted bottom and top plateaus. EC50 is for a response that rises with dose
+    (agonist, activator); IC50 for one that falls (inhibitor). Same model, opposite sign of the Hill slope. The label follows your data.</p>
+    <h3>What does the Hill slope mean here?</h3>
+    <p>It is the steepness of the curve. Near 1 is a standard curve; above 1 is steeper. If you have few points, you can fix it in Fit options.</p>
+    <h3>Is my data uploaded anywhere?</h3>
+    <p>No. The fit and the figure are computed in your browser. There is no account.</p>
+  </section>
+</main>
+
+<footer>
+  <p>By <a href="https://jarbaslabs.dev/">Jarbas Labs</a>. Free to use. Always check results that go into a paper.
+  Also: <a href="/">IC50 calculator online</a>, <a href="/4pl-calculator/">4PL calculator (ELISA standard curve)</a>.</p>
+</footer>
+
+<script type="module" src="../app.js"></script>
+<!-- Cloudflare Web Analytics: replace TOKEN when the site is set up (no cookies).
+<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "TOKEN"}'></script>
+-->
+</body>
+</html>

@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IC50 Calculator Online (Free, No Signup) | 4PL Dose-Response Curve and Figure</title>
+<meta name="description" content="Free IC50 calculator online: paste dose-response data from Excel, get IC50/EC50 with 95% confidence interval, Hill slope and R², and download a journal-ready SVG or 300 dpi PNG figure. A free GraphPad Prism alternative for dose-response. Runs in your browser, no account.">
+<link rel="canonical" href="https://ic50.jarbaslabs.dev/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="IC50 calculator online: 4PL fit, 95% CI, journal-ready figure">
+<meta property="og:description" content="Paste your data, get the IC50 with confidence interval and a publication-ready dose-response figure. Free, no signup, data stays in your browser.">
+<meta property="og:url" content="https://ic50.jarbaslabs.dev/">
+<meta name="theme-color" content="#1d3557">
+<link rel="stylesheet" href="style.css">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebApplication",
+      "name": "IC50 Calculator by Jarbas Labs",
+      "url": "https://ic50.jarbaslabs.dev/",
+      "applicationCategory": "ScientificApplication",
+      "operatingSystem": "Any (web browser)",
+      "description": "Free online IC50/EC50 calculator. Four-parameter logistic (4PL) dose-response fit with 95% confidence interval, journal-sized SVG and 300 dpi PNG figures. No signup; data never leaves the browser.",
+      "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+      "publisher": { "@type": "Organization", "name": "Jarbas Labs", "url": "https://jarbaslabs.dev/" }
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        { "@type": "Question", "name": "How is the IC50 calculated?", "acceptedAnswer": { "@type": "Answer", "text": "The data are fitted by least squares to the four-parameter logistic model Y = Bottom + (Top - Bottom)/(1 + 10^((LogIC50 - X) x HillSlope)), where X is log10 of the concentration. The IC50 is 10^LogIC50." } },
+        { "@type": "Question", "name": "How is the 95% confidence interval of the IC50 computed?", "acceptedAnswer": { "@type": "Answer", "text": "From the asymptotic standard error of LogIC50 times the t value for the residual degrees of freedom, then back-transformed, so the interval is asymmetric on the concentration scale." } },
+        { "@type": "Question", "name": "Is my data uploaded anywhere?", "acceptedAnswer": { "@type": "Answer", "text": "No. The calculation and the figure are made in your browser. Your data is never sent to a server." } },
+        { "@type": "Question", "name": "Is this a GraphPad Prism alternative?", "acceptedAnswer": { "@type": "Answer", "text": "For a single dose-response curve, yes: it fits the same four-parameter (variable slope) model and exports a figure sized for journal columns. It does not do everything Prism does, such as comparing curves or ANOVA." } }
+      ]
+    }
+  ]
+}
+</script>
+</head>
+<body>
+<a class="skip" href="#tool">Skip to the calculator</a>
+<header>
+  <p class="brand"><a href="https://jarbaslabs.dev/">Jarbas Labs</a></p>
+  <h1>IC50 Calculator Online</h1>
+  <p class="lede">Paste dose-response data, get the IC50 (or EC50) with its 95% confidence interval and a journal-ready figure.
+  A free GraphPad Prism alternative for dose-response curves. No account, and your data never leaves this page.
+  Agonist curve? Try the <a href="/ec50-calculator/">EC50 calculator</a>. ELISA standard curve? Use the <a href="/4pl-calculator/">4PL calculator</a>.</p>
+</header>
+
+<main id="tool">
+  <section class="panel" aria-labelledby="h-data">
+    <h2 id="h-data">1. Your data</h2>
+    <p class="hint">First column: concentration (not log). Next columns: one per replicate. Copy straight from Excel; a header row is optional; empty cells are fine.</p>
+    <label for="data" class="sr">Dose-response data</label>
+    <textarea id="data" rows="11" spellcheck="false" placeholder="Conc&#9;Rep1&#9;Rep2&#9;Rep3&#10;0.001&#9;99&#9;101&#9;97&#10;0.01&#9;95&#9;98&#9;96&#10;..."></textarea>
+    <div class="row">
+      <button type="button" id="example" class="secondary">Load example data</button>
+      <button type="button" id="fit">Fit curve</button>
+    </div>
+    <details>
+      <summary>Fit options</summary>
+      <div class="grid">
+        <label>Fix Top <input id="fixTop" inputmode="decimal" placeholder="free (e.g. 100)"></label>
+        <label>Fix Bottom <input id="fixBottom" inputmode="decimal" placeholder="free (e.g. 0)"></label>
+        <label>Fix Hill slope <input id="fixHill" inputmode="decimal" placeholder="free (e.g. -1)"></label>
+      </div>
+      <p class="hint">Fix Top and Bottom at 100 and 0 when your data are normalized and the plateaus are not reached.</p>
+    </details>
+    <p id="error" class="error" role="alert" hidden></p>
+  </section>
+
+  <section class="panel" id="out" aria-labelledby="h-res" hidden>
+    <h2 id="h-res">2. Results</h2>
+    <ul id="warnings" class="warnings"></ul>
+    <table id="results"><caption class="sr">Fitted parameters</caption><tbody></tbody></table>
+    <div class="row">
+      <button type="button" id="copyTable" class="secondary">Copy table (for Excel)</button>
+      <button type="button" id="copyMethods" class="secondary">Copy methods text</button>
+      <span id="copied" class="hint" aria-live="polite"></span>
+    </div>
+    <p id="methods" class="methods"></p>
+  </section>
+
+  <section class="panel" id="figpanel" aria-labelledby="h-fig" hidden>
+    <h2 id="h-fig">3. Figure</h2>
+    <div class="grid">
+      <label>Size <select id="preset"></select></label>
+      <label>Font <select id="font">
+        <option value="Arial, Helvetica, sans-serif">Arial / Helvetica</option>
+        <option value="'Times New Roman', Times, serif">Times New Roman</option>
+      </select></label>
+      <label>Error bars <select id="errorBars">
+        <option value="sd">Mean ± SD</option>
+        <option value="sem">Mean ± SEM</option>
+        <option value="none">None</option>
+      </select></label>
+      <label>Show <select id="pointsMode">
+        <option value="mean">Means</option>
+        <option value="reps">Every replicate</option>
+      </select></label>
+      <label>X axis label <input id="xLabel" value="Concentration (µM)"></label>
+      <label>Y axis label <input id="yLabel" value="Response (%)"></label>
+      <label>Concentration unit (for IC50 label) <input id="unit" value="µM"></label>
+      <label>Title (optional) <input id="title"></label>
+      <label>Y min <input id="yMin" inputmode="decimal" placeholder="auto"></label>
+      <label>Y max <input id="yMax" inputmode="decimal" placeholder="auto"></label>
+      <label class="check"><input type="checkbox" id="showIC50" checked> Mark IC50</label>
+    </div>
+    <div id="figure" class="figure" aria-label="Dose-response figure preview"></div>
+    <div class="row">
+      <button type="button" id="dlSvg">Download SVG (vector)</button>
+      <button type="button" id="dlPng" class="secondary">Download PNG (300 dpi)</button>
+      <button type="button" id="dlPng600" class="secondary">PNG (600 dpi)</button>
+    </div>
+  </section>
+
+  <section class="about" aria-labelledby="h-how">
+    <h2 id="h-how">How this IC50 calculator works</h2>
+    <p>Your points are fitted by nonlinear least squares (Levenberg-Marquardt) to the four-parameter logistic model, the same
+    "log(inhibitor) vs. response, variable slope" equation used by GraphPad Prism:</p>
+    <p class="eq">Y = Bottom + (Top − Bottom) / (1 + 10<sup>(LogIC50 − X) × HillSlope</sup>)</p>
+    <p>X is log<sub>10</sub> of the concentration. Every replicate counts as its own point. A negative Hill slope means the response
+    falls as the dose rises (an IC50); a positive one means it rises (an EC50). The 95% confidence interval comes from the standard
+    error of LogIC50 (from the fit's covariance matrix) times the t value for n − k degrees of freedom, then converted back to
+    concentration, so it is not symmetric around the IC50. This is the usual asymptotic interval; for very wide intervals, a profile
+    likelihood interval can differ.</p>
+    <h3>What it does not do (yet)</h3>
+    <p>Comparing several curves (shared parameters, F test), 5-parameter asymmetric fits, ANOVA and significance stars. A zero-dose
+    control cannot go on a log axis: remove that row, or use it to normalize your data to 100%.</p>
+    <h2>FAQ</h2>
+    <h3>Is my data uploaded anywhere?</h3>
+    <p>No. The fit and the figure are computed in your browser. Your data is never sent to a server, and there is no account.</p>
+    <h3>Which figure sizes are offered?</h3>
+    <p>Common journal widths: single column (85 mm), 1.5 column (120 mm) and double column (180 mm), plus a slide size.
+    Check your journal's author guide for its exact width and font rules; the SVG is vector, so it can be resized or edited in Illustrator or Inkscape.</p>
+    <h3>Is it a free GraphPad Prism alternative?</h3>
+    <p>For one dose-response curve and its figure, yes. Prism does far more; this page does one job, fast and free.</p>
+  </section>
+</main>
+
+<footer>
+  <p>By <a href="https://jarbaslabs.dev/">Jarbas Labs</a>. Free to use. Always check results that go into a paper.</p>
+</footer>
+
+<script type="module" src="app.js"></script>
+<!-- Cloudflare Web Analytics: replace TOKEN when the site is set up (no cookies).
+<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "TOKEN"}'></script>
+-->
+</body>
+</html>
