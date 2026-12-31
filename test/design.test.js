@@ -39,3 +39,11 @@ test('shared CSS: visible focus, dark theme, reduced motion, 44 px targets, no e
   assert.match(css, /button \{[^}]*min-height: 44px/);
   assert.doesNotMatch(css, /@import|url\(|https?:\/\//);
 });
+
+test('home footer links the API and the Glama connector listing (backlink for awesome-remote-mcp-servers)', async () => {
+  const { readFileSync } = await import('node:fs');
+  const html = readFileSync(new URL('../site/index.html', import.meta.url), 'utf8');
+  const footer = html.slice(html.indexOf('<footer'), html.indexOf('</footer>'));
+  assert.ok(footer.includes('href="https://glama.ai/mcp/connectors/dev.jarbaslabs.ic50/ic50-calculator"'));
+  assert.ok(footer.includes('href="/openapi.json"'));
+});
