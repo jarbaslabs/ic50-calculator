@@ -160,6 +160,7 @@ export const TOOLS = [
     title: 'Fit a 4PL dose-response curve (IC50 / EC50)',
     description: `Fits ONE dose-response curve with the four-parameter logistic (4PL, variable slope) model by least squares on every replicate. Returns bottom, top, IC50/EC50 (dose units), logIC50, Hill slope, 95% CI of the IC50, standard errors, R², n and warnings (extrapolated IC50, steep slope, wide CI). Optional: fix bottom, top or Hill slope. Only 4PL: no 5PL, no global/shared fits, one curve per call, max ${MAX_POINTS} points. Validated against the R package drc (ryegrass LL.4).`,
     inputSchema: { type: 'object', properties: { ...curveData, ...fixes, label: { type: 'string', enum: ['IC50', 'EC50'], description: 'Optional: name of the midpoint in the output. Default follows the slope (falling = IC50, rising = EC50); pass IC50 for a rising % inhibition curve.' } }, required: ['doses', 'responses'] },
+    annotations: { title: 'Fit a 4PL dose-response curve', readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     run: fitDoseResponse,
   },
   {
@@ -176,6 +177,7 @@ export const TOOLS = [
       },
       required: ['samples'],
     },
+    annotations: { title: 'Back-calculate samples (inverse 4PL)', readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     run: interpolateSamples,
   },
 ];

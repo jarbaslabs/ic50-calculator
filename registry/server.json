@@ -3,7 +3,8 @@
   "name": "dev.jarbaslabs.ic50/ic50-calculator",
   "title": "IC50 Calculator (4PL)",
   "description": "Fit a 4PL dose-response curve (IC50/EC50, 95% CI, Hill) and back-calculate ELISA samples.",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "websiteUrl": "https://ic50.jarbaslabs.dev/",
+  "repository": { "url": "https://github.com/jarbaslabs/ic50-calculator", "source": "github" },
   "remotes": [{ "type": "streamable-http", "url": "https://ic50.jarbaslabs.dev/mcp" }]
 }

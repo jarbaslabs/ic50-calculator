@@ -239,6 +239,16 @@ test('wrangler.jsonc and registry/server.json', () => {
   assert.equal(s.name, 'dev.jarbaslabs.ic50/ic50-calculator');
   assert.ok(s.description.length <= 100);
   assert.deepEqual(s.remotes, [{ type: 'streamable-http', url: 'https://ic50.jarbaslabs.dev/mcp' }]);
-  assert.equal(s.version, '0.1.0');
+  assert.equal(s.version, '0.1.1');
   assert.match(readFileSync(new URL('../site/llms.txt', import.meta.url), 'utf8'), /ic50\.jarbaslabs\.dev\/mcp/);
+});
+
+test('tools declare read-only, idempotent, closed-world annotations', async () => {
+  const { publicTools } = await import('../worker/tools.js');
+  for (const t of publicTools) {
+    assert.equal(t.annotations.readOnlyHint, true);
+    assert.equal(t.annotations.destructiveHint, false);
+    assert.equal(t.annotations.idempotentHint, true);
+    assert.equal(t.annotations.openWorldHint, false);
+  }
 });
