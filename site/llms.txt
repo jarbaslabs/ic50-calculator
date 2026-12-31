@@ -11,6 +11,7 @@
 - [IC50 calculator online](https://ic50.jarbaslabs.dev/)
 - [EC50 calculator online](https://ic50.jarbaslabs.dev/ec50-calculator/)
 - [4PL calculator online (ELISA standard curve)](https://ic50.jarbaslabs.dev/4pl-calculator/)
+- [ELISA standard curve calculator (4PL)](https://ic50.jarbaslabs.dev/elisa-standard-curve-calculator/)
 - [Hill slope calculator](https://ic50.jarbaslabs.dev/hill-slope/)
 - [Free GraphPad Prism alternative online](https://ic50.jarbaslabs.dev/graphpad-prism-alternative/)
 - [How to calculate IC50 in Excel](https://ic50.jarbaslabs.dev/how-to-calculate-ic50-in-excel/)

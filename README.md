@@ -8,6 +8,7 @@ journal-sized figure. Everything runs in your browser: no account, no upload, no
 - [IC50 calculator](https://ic50.jarbaslabs.dev/) (inhibition curves)
 - [EC50 calculator](https://ic50.jarbaslabs.dev/ec50-calculator/) (agonist / activation curves)
 - [4PL calculator / ELISA standard curve](https://ic50.jarbaslabs.dev/4pl-calculator/) (fit standards, back-calculate unknown samples with dilution factor and out-of-range flags)
+- [ELISA standard curve calculator](https://ic50.jarbaslabs.dev/elisa-standard-curve-calculator/) (4PL standard curve, unknowns with dilution, replicate %CV per standard and sample, flagged above 20%)
 - [Free GraphPad Prism alternative](https://ic50.jarbaslabs.dev/graphpad-prism-alternative/) (what it does and does not do vs Prism)
 - [How to calculate IC50 in Excel](https://ic50.jarbaslabs.dev/how-to-calculate-ic50-in-excel/) (log10, normalization, 4PL with Solver, limits)
 - [Hill slope calculator](https://ic50.jarbaslabs.dev/hill-slope/) (fit or fix the Hill coefficient, what its sign and size mean)

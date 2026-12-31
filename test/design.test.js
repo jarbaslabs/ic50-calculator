@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
 const site = new URL('../site/', import.meta.url);
 const read = p => readFileSync(new URL(p, site), 'utf8');
 const pages = ['index.html', 'ec50-calculator/index.html', '4pl-calculator/index.html', 'graphpad-prism-alternative/index.html',
-  'hill-slope/index.html', 'how-to-calculate-ic50-in-excel/index.html'];
+  'hill-slope/index.html', 'how-to-calculate-ic50-in-excel/index.html', 'elisa-standard-curve-calculator/index.html'];
 const css = read('style.css');
 
 test('every page has the same header frame, one H1 and the trust line', () => {

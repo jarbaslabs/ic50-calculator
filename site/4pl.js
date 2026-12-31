@@ -3,7 +3,7 @@
 import { fit4pl } from './lib/fit4pl.js';
 import { parseTable, safeCell } from './lib/parse.js';
 import { renderSVG, formatNumber } from './lib/plot.js';
-import { backCalculate, parseSamples } from './lib/inverse4pl.js';
+import { backCalculate, parseSamples, replicateCV, CV_LIMIT } from './lib/inverse4pl.js';
 
 const $ = id => document.getElementById(id);
 let lastFit = null;
@@ -27,6 +27,21 @@ S3\t0.112\t0.108
 S4\t2.71\t2.69
 S5\t3.4\t3.5`;
 
+// Example for /elisa-standard-curve-calculator/: the same made-up standards, serum samples run at 1:2 (dilution 2),
+// one in-range pair with poor duplicates (CV over 20%), one below the lowest standard and one above the top.
+const EXAMPLE_ELISA_SAMPLES = `Sample\tOD1\tOD2
+Serum 1\t0.612\t0.598
+Serum 2\t1.105\t1.142
+Serum 3\t0.402\t0.288
+Serum 4\t0.112\t0.108
+Serum 5\t2.71\t2.69`;
+
+// Pages pick their example with <body data-example="elisa">; /4pl-calculator/ uses the default one.
+const EXAMPLES = { elisa: { std: EXAMPLE_STD, samples: EXAMPLE_ELISA_SAMPLES, dilution: '2' } };
+const pageExample = EXAMPLES[document.body.dataset.example] || { std: EXAMPLE_STD, samples: EXAMPLE_SAMPLES, dilution: '1' };
+
+const pct = v => `${formatNumber(v, 3)}%`;
+
 function showError(id, msg) { $(id).textContent = msg; $(id).hidden = !msg; }
 
 function unit() { return $('unit').value.trim(); }
@@ -42,6 +57,8 @@ function fitCurve() {
     const blanks = t.responses.filter((_, i) => !keep[i]).flat().filter(Number.isFinite);
     lastFit = fit4pl(t.doses.filter((_, i) => keep[i]), t.responses.filter((_, i) => keep[i]));
     lastFit.blankMean = blanks.length ? blanks.reduce((a, b) => a + b, 0) / blanks.length : null;
+    // Replicate %CV per standard (blank included), shown under the parameters; over CV_LIMIT is flagged.
+    lastFit.stdCV = t.doses.map((d, i) => ({ dose: d, cv: replicateCV(t.responses[i]) })).filter(s => Number.isFinite(s.cv));
   } catch (e) {
     $('out').hidden = true; $('unknowns').hidden = true; showError('error', e.message); return;
   }
@@ -65,6 +82,12 @@ function fitCurve() {
   }
   $('blankNote').textContent = f.blankMean === null ? '' :
     `Zero-concentration standard (blank) left out of the fit (no place on a log axis); its mean signal is ${formatNumber(f.blankMean)}.`;
+  if (f.stdCV.length) {
+    const worst = f.stdCV.reduce((a, b) => (b.cv > a.cv ? b : a));
+    const high = f.stdCV.filter(s => s.cv > CV_LIMIT);
+    $('blankNote').textContent += `${f.blankMean === null ? '' : ' '}Replicate CV of the standards: highest ${pct(worst.cv)} (at ${formatNumber(worst.dose)}).` +
+      (high.length ? ` Over ${CV_LIMIT}% (a common rule of thumb) at: ${high.map(s => formatNumber(s.dose)).join(', ')}.` : '');
+  }
   $('warnings').innerHTML = '';
   for (const w of f.warnings) { const li = document.createElement('li'); li.textContent = w.replace(/IC50/g, 'EC50'); $('warnings').append(li); }
   $('figure').innerHTML = renderSVG(f, {
@@ -83,14 +106,19 @@ function calc() {
   const u = unit() ? ` (${unit()})` : '';
   $('concHead').textContent = `Concentration${u}`;
   const tb = $('sampleResults').tBodies[0]; tb.innerHTML = '';
-  for (const r of res) {
+  const cvs = parsed.map(s => replicateCV(s.signals));
+  res.forEach((r, i) => {
+    const cv = cvs[i];
     const tr = document.createElement('tr');
-    if (r.status !== 'ok') tr.className = 'flag';
+    if (r.status !== 'ok' || cv > CV_LIMIT) tr.className = 'flag';
     const conc = Number.isFinite(r.conc) ? (r.status === 'extrapolated' ? `${formatNumber(r.conc)} *` : formatNumber(r.conc))
       : r.status === 'below' ? '< range' : r.status === 'above' ? '> range' : 'n/a';
-    for (const c of [r.label, formatNumber(r.signal), conc, r.note]) { const td = document.createElement('td'); td.textContent = c; tr.append(td); }
+    const cvNote = !Number.isFinite(cv) ? '' : cv > CV_LIMIT
+      ? ` Replicate CV ${pct(cv)}: over ${CV_LIMIT}% (rule of thumb), check the wells or rerun.` : ` Replicate CV ${pct(cv)}.`;
+    const status = cv > CV_LIMIT ? `${cvNote.trim()} ${r.note}` : r.note + cvNote;
+    for (const c of [r.label, formatNumber(r.signal), conc, status]) { const td = document.createElement('td'); td.textContent = c; tr.append(td); }
     tb.append(tr);
-  }
+  });
   $('sampleResults').hidden = false;
   // Lines with no number are skipped: say so next to the table instead of dropping them silently.
   let note = document.getElementById('ignoredNote'); // created here: the page HTML has no slot for it
@@ -101,7 +129,7 @@ function calc() {
   const ig = parsed.ignored || [];
   note.textContent = ig.length ? `${ig.length} line${ig.length > 1 ? 's' : ''} ignored (no number found): line${ig.length > 1 ? 's' : ''} ${ig.slice(0, 10).join(', ')}${ig.length > 10 ? ', ...' : ''}.` : '';
   note.hidden = !ig.length;
-  $('copySamples').onclick = () => copy([['Sample', 'Mean signal', `Concentration${u}`, 'Status'], ...res.map(r => [safeCell(r.label), r.signal, Number.isFinite(r.conc) ? r.conc : '', r.note])].map(r => r.join('\t')).join('\n'));
+  $('copySamples').onclick = () => copy([['Sample', 'Mean signal', `Concentration${u}`, 'Replicate CV (%)', 'Status'], ...res.map((r, i) => [safeCell(r.label), r.signal, Number.isFinite(r.conc) ? r.conc : '', Number.isFinite(cvs[i]) ? cvs[i] : '', r.note])].map(r => r.join('\t')).join('\n'));
 }
 
 async function copy(text) {
@@ -110,6 +138,11 @@ async function copy(text) {
   setTimeout(() => { $('copied').textContent = ''; }, 2500);
 }
 
-$('example').addEventListener('click', () => { $('data').value = EXAMPLE_STD; $('samples').value = EXAMPLE_SAMPLES; fitCurve(); });
+$('example').addEventListener('click', () => {
+  $('data').value = pageExample.std; $('samples').value = pageExample.samples; $('dilution').value = pageExample.dilution; fitCurve();
+});
+// Fit as soon as the standards are pasted (and back-calculate when samples are pasted): paste is the only step.
+$('data').addEventListener('paste', () => setTimeout(fitCurve, 0));
+$('samples').addEventListener('paste', () => setTimeout(() => { if (lastFit) calc(); }, 0));
 $('fit').addEventListener('click', fitCurve);
 $('calc').addEventListener('click', calc);

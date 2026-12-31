@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ELISA Standard Curve Calculator (4PL, Free, No Sign-up)</title>
+<meta name="description" content="Free ELISA standard curve calculator: paste standards and duplicate ODs, get the 4PL fit, sample concentrations with dilution, %CV and range flags.">
+<link rel="canonical" href="https://ic50.jarbaslabs.dev/elisa-standard-curve-calculator/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="ELISA standard curve calculator (4PL, free, no sign-up)">
+<meta property="og:description" content="Paste ELISA standards and sample ODs, get the 4PL curve, concentrations times your dilution factor, duplicate %CV and out-of-range flags. Data stays in your browser.">
+<meta property="og:url" content="https://ic50.jarbaslabs.dev/elisa-standard-curve-calculator/">
+<meta name="theme-color" content="#1d3557">
+<link rel="stylesheet" href="../style.css">
+<style>tr.flag td { color: #7a4b00; background: #fff8e6; } #sampleResults td:last-child { font-size: .9rem; }</style>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebApplication",
+      "name": "ELISA Standard Curve Calculator by Jarbas Labs",
+      "url": "https://ic50.jarbaslabs.dev/elisa-standard-curve-calculator/",
+      "applicationCategory": "ScientificApplication",
+      "operatingSystem": "Any (web browser)",
+      "description": "Free online ELISA standard curve calculator. Fits a four-parameter logistic (4PL) curve to your standards, back-calculates sample concentrations and multiplies them by your dilution factor, shows the %CV of duplicate ODs and flags samples outside the standard curve. No sign-up; data never leaves the browser.",
+      "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+      "publisher": { "@type": "Organization", "name": "Jarbas Labs", "url": "https://jarbaslabs.dev/" }
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        { "@type": "Question", "name": "Why use a 4PL fit instead of a linear ELISA standard curve?", "acceptedAnswer": { "@type": "Answer", "text": "ELISA signal is S-shaped: it flattens near the blank and near saturation. A straight line only fits the middle and misreads samples at both ends. A four-parameter logistic (4PL) fit follows the whole curve, which is why most ELISA kit inserts recommend it." } },
+        { "@type": "Question", "name": "Should I subtract the blank before fitting?", "acceptedAnswer": { "@type": "Answer", "text": "You can, but you do not have to. The 4PL Bottom parameter absorbs the background signal. A zero standard cannot sit on a log axis, so it is left out of the fit and its mean OD is shown. If you subtract the blank, do it the same way for standards and samples." } },
+        { "@type": "Question", "name": "How is the dilution factor applied?", "acceptedAnswer": { "@type": "Answer", "text": "The concentration read from the curve is multiplied by the dilution factor you enter. A serum sample run at 1:2 uses a dilution factor of 2, so a reading of 87 pg/mL is reported as 174 pg/mL." } },
+        { "@type": "Question", "name": "What does the replicate CV mean?", "acceptedAnswer": { "@type": "Answer", "text": "The coefficient of variation of the duplicate (or triplicate) ODs: standard deviation divided by the mean, in percent. Rows over 20% are flagged. 20% is a common rule of thumb, not a standard: many kit inserts ask for under 10 to 15%; check yours." } },
+        { "@type": "Question", "name": "What happens to samples outside the standard curve?", "acceptedAnswer": { "@type": "Answer", "text": "A sample below the lowest or above the highest standard (up to 2x past it) gets an extrapolated value marked with an asterisk, which is not reliable. Further out, or at the curve's plateaus, no value is given: dilute high samples and run them again, and report low ones as below the lowest standard." } }
+      ]
+    }
+  ]
+}
+</script>
+</head>
+<body data-example="elisa">
+<a class="skip" href="#tool">Skip to the calculator</a>
+<header>
+  <p class="brand"><a class="mark" href="/"><img src="/favicon.svg" alt="" width="24" height="24">IC50 Calculator</a><span class="by">by <a href="https://jarbaslabs.dev/">Jarbas Labs</a></span></p>
+  <h1>ELISA Standard Curve Calculator (4PL)</h1>
+  <p class="lede">Paste ELISA standards and duplicate ODs from Excel: get the 4PL curve, sample concentrations (x dilution), replicate %CV and out-of-range flags. Free, in your browser, no account.</p>
+  <ul class="trust" aria-label="About this calculator">
+    <li>Fit validated against R <code>drc</code></li>
+    <li>Runs in your browser, data never uploaded</li>
+    <li>No sign-up</li>
+    <li><a href="https://github.com/jarbaslabs/ic50-calculator">Open source (MIT)</a></li>
+  </ul>
+</header>
+
+<main id="tool">
+  <section class="panel" aria-labelledby="h-data">
+    <h2 id="h-data">1. Standard curve</h2>
+    <p class="hint">Paste your ELISA standards from Excel: first column the concentration (not log), then one column per replicate OD.
+    A header row is optional. The curve fits as soon as you paste.</p>
+    <label for="data" class="sr">Standard curve data</label>
+    <textarea id="data" rows="10" spellcheck="false" placeholder="Conc (pg/mL)&#9;OD1&#9;OD2&#10;15.6&#9;0.12&#9;0.13&#10;31.25&#9;0.22&#9;0.23&#10;..."></textarea>
+    <div class="row">
+      <button type="button" id="example" class="secondary">Load ELISA example</button>
+      <button type="button" id="fit">Fit 4PL curve</button>
+    </div>
+    <div class="grid">
+      <label>Concentration unit <input id="unit" value="pg/mL"></label>
+      <label>Signal label <input id="yLabel" value="Signal (OD 450 nm)"></label>
+    </div>
+    <p id="error" class="error" role="alert" hidden></p>
+  </section>
+
+  <section class="panel" id="out" aria-labelledby="h-res" hidden>
+    <h2 id="h-res">2. ELISA standard curve (4PL fit)</h2>
+    <ul id="warnings" class="warnings"></ul>
+    <table id="params"><caption class="sr">Fitted 4PL parameters with 95% confidence intervals</caption>
+      <thead><tr><th>Parameter</th><th>Value</th><th>95% CI</th></tr></thead><tbody></tbody></table>
+    <p id="blankNote" class="hint"></p>
+    <div id="figure" class="figure" aria-label="Standard curve figure"></div>
+  </section>
+
+  <section class="panel" id="unknowns" aria-labelledby="h-unk" hidden>
+    <h2 id="h-unk">3. Sample concentrations</h2>
+    <p class="hint">One sample per line: a name, then its ODs. Duplicates on the same line are averaged and their %CV is shown. Copy from Excel (tabs) for names with spaces. Set the dilution factor before pasting.</p>
+    <label for="samples" class="sr">Unknown sample signals</label>
+    <textarea id="samples" rows="7" spellcheck="false" placeholder="S1&#9;0.61&#9;0.60&#10;S2&#9;1.73&#9;1.80"></textarea>
+    <div class="grid">
+      <label>Dilution factor <input id="dilution" inputmode="decimal" value="1"></label>
+    </div>
+    <div class="row">
+      <button type="button" id="calc">Calculate concentrations</button>
+      <button type="button" id="copySamples" class="secondary">Copy results (for Excel)</button>
+      <span id="copied" class="hint" aria-live="polite"></span>
+    </div>
+    <p id="sampleError" class="error" role="alert" hidden></p>
+    <table id="sampleResults" hidden><caption class="sr">Back-calculated sample concentrations</caption>
+      <thead><tr><th>Sample</th><th>Mean signal</th><th id="concHead">Concentration</th><th>Status</th></tr></thead><tbody></tbody></table>
+    <p class="hint">* extrapolated: inside the curve but outside your standards (up to 2x). Not reliable. More than 2x past them: no value.</p>
+  </section>
+
+  <section class="about" aria-labelledby="h-how">
+    <h2 id="h-how">How this ELISA standard curve calculator works</h2>
+    <p>The standards are fitted by nonlinear least squares to the four-parameter logistic (4PL) model, the curve most ELISA kit inserts ask for:</p>
+    <p class="eq">Y = Bottom + (Top − Bottom) / (1 + 10<sup>(LogEC50 − X) × HillSlope</sup>)</p>
+    <p>X is log<sub>10</sub> of the concentration, and each replicate OD counts as its own point (unweighted fit). Sandwich ELISAs (signal
+    rises with concentration) and competitive ELISAs (signal falls) both work.</p>
+    <h3>Why 4PL and not a straight line</h3>
+    <p>ELISA signal flattens near the blank and near saturation. A linear fit (or a log-log line) only follows the middle of the
+    curve, so samples near either end come out wrong. The 4PL fit follows the whole S shape, so more of your standard range is usable.</p>
+    <h3>The blank</h3>
+    <p>A zero standard cannot sit on a log axis, so it is left out of the fit and its mean OD is shown under the parameters. You do not
+    need to subtract it first: the Bottom of the curve absorbs the background. If you do subtract it, do it for standards and samples alike.</p>
+    <h3>Dilution factor</h3>
+    <p>Each sample's mean OD is read off the curve by inverting the 4PL, then multiplied by the dilution factor. Serum run at 1:2 means a
+    factor of 2. One factor applies to every sample in the list; run differently diluted samples as separate lists.</p>
+    <p class="eq">Concentration = 10<sup>LogEC50 − log10((Top − Bottom)/(Y − Bottom) − 1) / HillSlope</sup> × dilution</p>
+    <h3>Out-of-range samples</h3>
+    <p>Inside the standards: a normal value. Below the lowest or above the highest standard (up to 2x past it): an extrapolated value with
+    an asterisk, not reliable. Further out, or at the curve's plateaus: "&lt; range" or "&gt; range" and no value. Dilute high samples
+    and run them again; report low ones as below the lowest standard.</p>
+    <h3>Duplicate %CV</h3>
+    <p>For every standard and sample with two or more ODs, the calculator shows the coefficient of variation (SD / mean × 100). Samples over
+    20% are highlighted. 20% is a common rule of thumb for ELISA duplicates, not a standard: many kit inserts ask for under 10 to 15%; check yours.
+    A high CV usually points to a pipetting or washing problem in those wells.</p>
+    <p>The example data are made up for illustration (a sandwich ELISA from 0 to 1000 pg/mL, serum at 1:2); they are not real lab results.</p>
+    <h3>What it does not do (yet)</h3>
+    <p>Weighted fits (such as 1/Y²), 5-parameter asymmetric fits, several plates or curves at once, plate-layout import and automatic limits of detection.</p>
+    <h2>FAQ</h2>
+    <h3>Can I use this instead of Excel or GraphPad Prism for an ELISA standard curve?</h3>
+    <p>For one plate's 4PL standard curve and its samples, yes: paste from Excel, copy the results back. Check results that go into a paper.</p>
+    <h3>Does it work for competitive ELISA?</h3>
+    <p>Yes. A falling curve fits the same way, and samples are back-calculated on the right side of it.</p>
+    <h3>Is my data uploaded anywhere?</h3>
+    <p>No. The fit, the figure and the concentrations are computed in your browser. There is no account.</p>
+  </section>
+</main>
+
+<footer>
+  <p>By <a href="https://jarbaslabs.dev/">Jarbas Labs</a>. Free to use. Always check results that go into a paper.
+  Also: <a href="/">IC50 calculator online</a>, <a href="/ec50-calculator/">EC50 calculator online</a>, <a href="/4pl-calculator/">4PL calculator online</a>.</p>
+  <p>Comparing tools? <a href="/graphpad-prism-alternative/">Free GraphPad Prism alternative online</a>: what this does and does not do.
+  Guide: <a href="/how-to-calculate-ic50-in-excel/">how to calculate IC50 in Excel</a>. Hill slope: <a href="/hill-slope/">hill slope calculator (dose response)</a>.</p>
+</footer>
+
+<script type="module" src="../4pl.js"></script>
+<!-- Cloudflare Web Analytics: replace TOKEN when the site is set up (no cookies).
+<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "TOKEN"}'></script>
+-->
+</body>
+</html>

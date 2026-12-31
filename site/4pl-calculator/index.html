@@ -45,10 +45,7 @@
 <header>
   <p class="brand"><a class="mark" href="/"><img src="/favicon.svg" alt="" width="24" height="24">IC50 Calculator</a><span class="by">by <a href="https://jarbaslabs.dev/">Jarbas Labs</a></span></p>
   <h1>4PL Calculator Online: ELISA Standard Curve</h1>
-  <p class="lede">Paste your ELISA standards (concentration and signal), get the four-parameter logistic fit and the curve,
-  then paste your samples and get their concentrations, with a clear flag when a sample is out of range.
-  Free, no account, and your data never leaves this page. Dose-response work? Use the <a href="/">IC50 calculator</a>
-  or the <a href="/ec50-calculator/">EC50 calculator</a>.</p>
+  <p class="lede">Paste ELISA standards from Excel: get the 4PL fit and curve, then sample concentrations with out-of-range flags. Free, no account. Dose-response? Try the <a href="/">IC50</a> or <a href="/ec50-calculator/">EC50 calculator</a>.</p>
   <ul class="trust" aria-label="About this calculator">
     <li>Fit validated against R <code>drc</code></li>
     <li>Runs in your browser, data never uploaded</li>
@@ -61,16 +58,16 @@
   <section class="panel" aria-labelledby="h-data">
     <h2 id="h-data">1. Standard curve</h2>
     <p class="hint">First column: standard concentration (not log). Next columns: signal (OD or other), one per replicate. Copy straight
-    from Excel; a header row is optional. A zero (blank) standard is left out of the fit and its mean shown.</p>
+    from Excel; a header row is optional.</p>
     <label for="data" class="sr">Standard curve data</label>
     <textarea id="data" rows="10" spellcheck="false" placeholder="Conc (pg/mL)&#9;OD1&#9;OD2&#10;15.6&#9;0.12&#9;0.13&#10;31.25&#9;0.22&#9;0.23&#10;..."></textarea>
-    <div class="grid">
-      <label>Concentration unit <input id="unit" value="pg/mL"></label>
-      <label>Signal label <input id="yLabel" value="Signal (OD 450 nm)"></label>
-    </div>
     <div class="row">
       <button type="button" id="example" class="secondary">Load ELISA example</button>
       <button type="button" id="fit">Fit 4PL curve</button>
+    </div>
+    <div class="grid">
+      <label>Concentration unit <input id="unit" value="pg/mL"></label>
+      <label>Signal label <input id="yLabel" value="Signal (OD 450 nm)"></label>
     </div>
     <p id="error" class="error" role="alert" hidden></p>
   </section>
@@ -137,7 +134,7 @@
   <p>By <a href="https://jarbaslabs.dev/">Jarbas Labs</a>. Free to use. Always check results that go into a paper.
   Also: <a href="/">IC50 calculator online</a>, <a href="/ec50-calculator/">EC50 calculator online</a>.</p>
   <p>Comparing tools? <a href="/graphpad-prism-alternative/">Free GraphPad Prism alternative online</a>: what this does and does not do.
-  Guide: <a href="/how-to-calculate-ic50-in-excel/">how to calculate IC50 in Excel</a>. Hill slope: <a href="/hill-slope/">hill slope calculator (dose response)</a>.</p>
+  Guide: <a href="/how-to-calculate-ic50-in-excel/">how to calculate IC50 in Excel</a>. Hill slope: <a href="/hill-slope/">hill slope calculator (dose response)</a>. ELISA: <a href="/elisa-standard-curve-calculator/">ELISA standard curve calculator</a>.</p>
 </footer>
 
 <script type="module" src="../4pl.js"></script>

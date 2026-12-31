@@ -105,3 +105,18 @@ export function parseSamples(text) {
   out.ignored = ignored;
   return out;
 }
+
+/**
+ * Coefficient of variation of replicate signals, in percent: sample SD (n - 1) / mean x 100.
+ * NaN with fewer than 2 finite values or a mean at or below 0 (CV means nothing there).
+ * CV_LIMIT is the common ELISA rule of thumb for duplicates (often 15-20%); kits and labs set their own.
+ */
+export const CV_LIMIT = 20;
+export function replicateCV(values) {
+  const ys = (values || []).filter(Number.isFinite);
+  if (ys.length < 2) return NaN;
+  const m = ys.reduce((a, b) => a + b, 0) / ys.length;
+  if (!(m > 0)) return NaN;
+  const ss = ys.reduce((a, y) => a + (y - m) ** 2, 0);
+  return Math.sqrt(ss / (ys.length - 1)) / m * 100;
+}
