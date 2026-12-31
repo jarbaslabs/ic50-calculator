@@ -59,6 +59,9 @@ const EXAMPLE_HILL = `Conc (µM)\tRep1\tRep2\tRep3
 // Pages pick their example with <body data-example="ec50">; the root page uses the IC50 one.
 const EXAMPLES = { ic50: EXAMPLE, ec50: EXAMPLE_EC50, excel: EXAMPLE_EXCEL, hill: EXAMPLE_HILL };
 const pageExample = EXAMPLES[document.body.dataset.example] || EXAMPLE;
+// The page names the midpoint: the EC50 page says EC50, every other page IC50, whatever the slope's sign (a rising
+// % inhibition curve is still an IC50).
+const pageLabel = document.body.dataset.example === 'ec50' ? 'EC50' : 'IC50';
 
 for (const [k, p] of Object.entries(PRESETS)) {
   const o = document.createElement('option'); o.value = k; o.textContent = p.label; $('preset').append(o);
@@ -90,7 +93,12 @@ function run() {
       const m = t.header[0].match(/\(([^()]+)\)/);
       if (m) { $('unit').value = m[1]; $('xLabel').value = t.header[0]; }
     }
-    lastFit = fit4pl(t.doses, t.responses, { fixTop: $('fixTop').value.trim(), fixBottom: $('fixBottom').value.trim(), fixHill: $('fixHill').value.trim() });
+    // Zero-dose controls cannot sit on a log axis: leave them out of the fit and say so (as the 4PL page does).
+    const keep = t.doses.map(d => d !== 0); // only zeros: a negative dose still errors in fit4pl
+    const zeros = keep.filter(k => !k).length;
+    lastFit = fit4pl(t.doses.filter((_, i) => keep[i]), t.responses.filter((_, i) => keep[i]), { fixTop: $('fixTop').value.trim(), fixBottom: $('fixBottom').value.trim(), fixHill: $('fixHill').value.trim() });
+    lastFit.label = pageLabel;
+    if (zeros) lastFit.warnings.push(`${zeros} zero-dose row${zeros > 1 ? 's' : ''} left out of the fit (no place on a log axis); use ${zeros > 1 ? 'them' : 'it'} to normalize instead.`);
   } catch (e) {
     lastFit = null; $('out').hidden = true; $('figpanel').hidden = true;
     showError(e.message); return;
@@ -144,6 +152,8 @@ $('example').addEventListener('click', () => {
   $('data').value = pageExample; $('fixTop').value = ''; $('fixBottom').value = ''; $('fixHill').value = ''; run();
 });
 $('fit').addEventListener('click', run);
+// Pasting data fits right away (one click less); typing still waits for "Fit curve".
+$('data').addEventListener('paste', () => setTimeout(run, 0));
 $('copyTable').addEventListener('click', () => lastFit && copy(resultsTable(lastFit, $('unit').value.trim()).map(r => r.join('\t')).join('\n')));
 $('copyMethods').addEventListener('click', () => lastFit && copy(methodsText(lastFit)));
 $('dlSvg').addEventListener('click', () => lastFit && download(new Blob([renderSVG(lastFit, figOpts())], { type: 'image/svg+xml' }), `${fileBase()}.svg`));

@@ -71,7 +71,7 @@ test('fit with fixed Hill, replicates, and /api/fit gives the same numbers', asy
 
 test('interpolate_samples from curve parameters and from standards, with flags and dilution', async () => {
   const curve = { bottom: 0.05, top: 2.5, hill: 1.2, ic50: 100, standard_range: [10, 1000] };
-  const samples = [{ name: 'S1', y: 1.275 }, { name: 'S2', y: [0.01, 0.02] }, { name: 'S3', y: 3 }, { name: 'S4', y: 0.1 }, { name: 'S5', y: 1.275, dilution: 10 }];
+  const samples = [{ name: 'S1', y: 1.275 }, { name: 'S2', y: [0.01, 0.02] }, { name: 'S3', y: 3 }, { name: 'S4', y: 0.15 }, { name: 'S5', y: 1.275, dilution: 10 }];
   const { body } = await rpc('tools/call', { name: 'interpolate_samples', arguments: { curve, samples, dilution: 2 } });
   const s = body.result.structuredContent;
   const by = Object.fromEntries(s.results.map((x) => [x.name, x]));
@@ -80,6 +80,9 @@ test('interpolate_samples from curve parameters and from standards, with flags a
   assert.equal(by.S2.status, 'below'); assert.equal(by.S2.concentration, null);
   assert.equal(by.S3.status, 'above');
   assert.equal(by.S4.status, 'extrapolated');
+  // more than 2x past the standards: null, flagged
+  const far = (await rpc('tools/call', { name: 'interpolate_samples', arguments: { curve, samples: [{ name: 'hi', y: 2.45 }, { name: 'lo', y: 0.06 }] } })).body.result.structuredContent;
+  assert.deepEqual(far.results.map((x) => [x.status, x.concentration]), [['above', null], ['below', null]]);
   assert.ok(Math.abs(by.S5.concentration - 1000) < 1e-6);
   assert.deepEqual(s.counts, { ok: 2, extrapolated: 1, below: 1, above: 1, invalid: 0 });
   // standards path

@@ -20,50 +20,61 @@ function optNum(a, key) {
   return a[key];
 }
 
-/** Checks doses/responses (no strings, no NaN/Infinity, at most MAX_POINTS values) and returns them unchanged. */
+/** Checks doses/responses (no strings, no NaN/Infinity, at most MAX_POINTS values). null marks a missing value: a null
+ * replicate is dropped, and a dose whose responses are all null is dropped. Returns the cleaned data and what was dropped. */
 export function checkCurveData(a) {
   const { doses, responses } = a;
   if (!Array.isArray(doses) || !Array.isArray(responses)) bad('doses and responses must be arrays of numbers');
   if (doses.length !== responses.length) bad('doses and responses must have the same length');
   if (doses.length > MAX_POINTS) bad(`too many doses (max ${MAX_POINTS} per call)`);
-  let total = 0;
+  const NUM = 'must be a finite number; use null for a missing value (NaN, "NA" and strings are not accepted)';
+  let total = 0, dropped = 0;
+  const outD = [], outR = [];
   doses.forEach((d, i) => {
     if (!isNum(d)) bad(`doses[${i}] must be a finite number`);
     if (d <= 0) bad(`doses[${i}] must be greater than 0 (log scale); leave zero-dose controls out`);
     const r = responses[i];
     if (Array.isArray(r)) {
       if (!r.length || r.length > MAX_REPLICATES) bad(`responses[${i}] must have 1 to ${MAX_REPLICATES} replicates`);
-      r.forEach((y, j) => { if (!isNum(y)) bad(`responses[${i}][${j}] must be a finite number`); });
-      total += r.length;
-    } else { if (!isNum(r)) bad(`responses[${i}] must be a finite number or an array of replicates`); total += 1; }
+      r.forEach((y, j) => { if (y !== null && !isNum(y)) bad(`responses[${i}][${j}] ${NUM}`); });
+      const kept = r.filter((y) => y !== null);
+      dropped += r.length - kept.length;
+      total += kept.length;
+      if (kept.length) { outD.push(d); outR.push(kept); }
+    } else if (r === null) { dropped += 1; }
+    else { if (!isNum(r)) bad(`responses[${i}] ${NUM}, or an array of replicates`); total += 1; outD.push(d); outR.push(r); }
   });
   if (total > MAX_POINTS) bad(`too many data points (max ${MAX_POINTS} per call)`);
-  return { doses, responses };
+  return { doses: outD, responses: outR, dropped };
 }
 
 function runFit(a) {
-  const { doses, responses } = checkCurveData(a);
+  const { doses, responses, dropped } = checkCurveData(a);
   const opts = { fixBottom: optNum(a, 'fix_bottom'), fixTop: optNum(a, 'fix_top'), fixHill: optNum(a, 'fix_hill') };
   if (opts.fixHill === 0) bad('fix_hill must not be 0');
-  try { return fit4pl(doses, responses, opts); }
+  let f;
+  try { f = fit4pl(doses, responses, opts); }
   catch (e) { bad(String(e.message || 'fit failed')); }
+  if (dropped) f.warnings = [...f.warnings, `${dropped} missing value${dropped > 1 ? 's' : ''} (null) left out of the fit.`];
+  return f;
 }
 
 const fin = (v) => (Number.isFinite(v) ? v : null);
 
 export function fitDoseResponse(a) {
   if (!a || typeof a !== 'object' || Array.isArray(a)) bad('arguments must be an object');
+  if (a.label !== undefined && a.label !== null && a.label !== 'IC50' && a.label !== 'EC50') bad('label must be "IC50" or "EC50"');
   const f = runFit(a);
   return {
     model: '4PL (variable slope): y = bottom + (top - bottom) / (1 + 10^((logIC50 - log10(dose)) * hill))',
-    label: f.label, direction: f.direction,
+    label: a.label || f.label, direction: f.direction,
     bottom: fin(f.bottom), top: fin(f.top), ic50: fin(f.ic50), logIC50: fin(f.logIC50), hill: fin(f.hill),
     ic50_ci95: f.ic50CI.map(fin), logIC50_ci95: f.logIC50CI.map(fin),
     se: Object.fromEntries(Object.entries(f.se).map(([k, v]) => [k, fin(v)])),
     fixed: f.fixed,
     r_squared: fin(f.rSquared), sy_x: fin(f.syx), n: f.n, df: f.df, n_doses: f.nDoses,
     converged: f.converged, iterations: f.iterations, warnings: f.warnings,
-    note: 'IC50/EC50 is in the same unit as the doses. CI from the asymptotic SE of logIC50 times t(0.975, df).',
+    note: 'IC50/EC50 is in the same unit as the doses. label follows the slope (falling = IC50, rising = EC50) unless you pass label, e.g. IC50 for a rising % inhibition curve. CI from the asymptotic SE of logIC50 times t(0.975, df).',
   };
 }
 
@@ -118,7 +129,9 @@ export function interpolateSamples(a) {
   const results = list.map((s) => {
     const [r] = backCalculate(curve.fit, [s], { dilution: s.dilution });
     let note = r.note;
-    if (!curve.range && r.status === 'ok') note = 'Inside the curve; standards range not given, so extrapolation was not checked.';
+    // Huge dilution or curve parameters can overflow the product to Infinity: never report "ok" with no value.
+    if ((r.status === 'ok' || r.status === 'extrapolated') && !Number.isFinite(r.conc)) { r.status = 'invalid'; note = 'Concentration overflows (dilution or curve parameters too large).'; }
+    else if (!curve.range && r.status === 'ok') note = 'Inside the curve; standards range not given, so extrapolation was not checked.';
     counts[r.status] = (counts[r.status] || 0) + 1;
     return { name: r.label, signal: fin(r.signal), n: r.n, dilution: s.dilution, concentration: fin(r.conc), status: r.status, note };
   });
@@ -126,14 +139,14 @@ export function interpolateSamples(a) {
   return {
     curve: { source: curve.source, bottom: fin(f.bottom), top: fin(f.top), ic50: fin(Math.pow(10, f.logIC50)), logIC50: fin(f.logIC50), hill: fin(f.hill), standard_range: curve.range, ...(curve.r_squared !== undefined ? { r_squared: fin(curve.r_squared), warnings: curve.warnings } : {}) },
     counts, results,
-    note: 'concentration = inverse 4PL of the mean signal, times dilution, in the standards\' unit; null when the signal is at or beyond a plateau. status: ok | extrapolated | below | above | invalid.',
+    note: 'concentration = inverse 4PL of the mean signal, times dilution, in the standards\' unit; null when the signal is at or beyond a plateau or the value would be more than 2x past the highest (or under half the lowest) standard. status: ok | extrapolated | below | above | invalid.',
   };
 }
 
 const num = { type: 'number' };
 const curveData = {
   doses: { type: 'array', items: { type: 'number', exclusiveMinimum: 0 }, maxItems: MAX_POINTS, description: 'Concentrations on a linear scale (> 0, any unit). One entry per row; leave zero-dose controls out.' },
-  responses: { type: 'array', maxItems: MAX_POINTS, items: { oneOf: [num, { type: 'array', items: num, maxItems: MAX_REPLICATES }] }, description: 'One response per dose, or an array of replicates per dose.' },
+  responses: { type: 'array', maxItems: MAX_POINTS, items: { oneOf: [num, { type: 'null' }, { type: 'array', items: { oneOf: [num, { type: 'null' }] }, maxItems: MAX_REPLICATES }] }, description: 'One response per dose, or an array of replicates per dose. null = missing value (left out); NaN is not valid JSON.' },
 };
 const fixes = {
   fix_bottom: { type: 'number', description: 'Optional: fix Bottom (e.g. 0 for normalized data)' },
@@ -146,13 +159,13 @@ export const TOOLS = [
     name: 'fit_dose_response',
     title: 'Fit a 4PL dose-response curve (IC50 / EC50)',
     description: `Fits ONE dose-response curve with the four-parameter logistic (4PL, variable slope) model by least squares on every replicate. Returns bottom, top, IC50/EC50 (dose units), logIC50, Hill slope, 95% CI of the IC50, standard errors, R², n and warnings (extrapolated IC50, steep slope, wide CI). Optional: fix bottom, top or Hill slope. Only 4PL: no 5PL, no global/shared fits, one curve per call, max ${MAX_POINTS} points. Validated against the R package drc (ryegrass LL.4).`,
-    inputSchema: { type: 'object', properties: { ...curveData, ...fixes }, required: ['doses', 'responses'] },
+    inputSchema: { type: 'object', properties: { ...curveData, ...fixes, label: { type: 'string', enum: ['IC50', 'EC50'], description: 'Optional: name of the midpoint in the output. Default follows the slope (falling = IC50, rising = EC50); pass IC50 for a rising % inhibition curve.' } }, required: ['doses', 'responses'] },
     run: fitDoseResponse,
   },
   {
     name: 'interpolate_samples',
     title: 'Back-calculate sample concentrations from a 4PL standard curve',
-    description: `Inverse 4PL for ELISA-style standard curves: gives the concentration of each unknown sample from its signal (replicates averaged), times a dilution factor. Give either the curve parameters (bottom, top, hill, ic50 or logIC50, optional standard_range) or the standards as doses[] and responses[] (fitted first with 4PL). Flags samples outside the curve (below/above a plateau: no value) or outside the standards (extrapolated). One curve per call, max ${MAX_SAMPLES} samples.`,
+    description: `Inverse 4PL for ELISA-style standard curves: gives the concentration of each unknown sample from its signal (replicates averaged), times a dilution factor. Give either the curve parameters (bottom, top, hill, ic50 or logIC50, optional standard_range) or the standards as doses[] and responses[] (fitted first with 4PL). Flags samples outside the curve (below/above a plateau, or more than 2x past the standards: no value) or slightly outside the standards (extrapolated). One curve per call, max ${MAX_SAMPLES} samples.`,
     inputSchema: {
       type: 'object',
       properties: {

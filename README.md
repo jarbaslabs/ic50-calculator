@@ -32,7 +32,7 @@ Code in `worker/` (Cloudflare Worker: routing, MCP, tools, OpenAPI, per-IP limit
 - Figure export as SVG or PNG (300 / 600 dpi, DPI written into the file) at journal column widths (85, 120, 180 mm).
 - Results table you can paste back into a spreadsheet, and a short methods paragraph for your paper.
 
-One curve per fit for now, up to 10000 rows (clear error above that). No weighting (1/Y²) and no TIFF export yet.
+One curve per fit for now. The web page takes up to 10000 pasted rows (clear error above that); the API and MCP take up to 400 points per fit and 2000 samples. No weighting (1/Y²) and no TIFF export yet.
 
 ## Validation
 `test/drc-validation.test.js` fits the `ryegrass` data set of the R package drc (24 points) and checks it against the

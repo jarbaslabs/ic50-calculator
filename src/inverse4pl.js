@@ -21,9 +21,11 @@ export function inverse4pl(p, y) {
  * @param samples  [{label, signals:number[]}]
  * @param opts  {dilution?: number} multiplies every concentration (default 1)
  * Each result: {label, signal (mean), conc (in the standards' unit, already times dilution) or NaN, status, note}
- * status: 'ok' | 'extrapolated' (signal inside Bottom..Top but outside the standards' range) |
- *         'below' / 'above' (signal at or beyond the curve's low / high asymptote: no concentration).
+ * status: 'ok' | 'extrapolated' (signal inside Bottom..Top, up to FAR x outside the standards' range) |
+ *         'below' / 'above' (signal at or beyond the curve's low / high asymptote, or more than FAR x past the
+ *         lowest / highest standard: no concentration).
  */
+export const FAR = 2;
 export function backCalculate(fit, samples, opts = {}) {
   const dil = opts.dilution === undefined || opts.dilution === '' ? 1 : Number(opts.dilution);
   if (!Number.isFinite(dil) || dil <= 0) throw new Error('dilution factor must be a number greater than 0');
@@ -47,6 +49,13 @@ export function backCalculate(fit, samples, opts = {}) {
         ? 'Out of range: signal at or beyond the curve\'s low-concentration plateau. Report as below the lowest standard.'
         : 'Out of range: signal at or beyond the curve\'s high-concentration plateau. Dilute the sample and run it again.';
       if (signal > lo && signal < hi) { status = 'invalid'; note = 'Could not invert this signal.'; }
+    } else if (c > cMax * FAR || c < cMin / FAR) {
+      // Far outside the standards (more than 2x past the last one): the curve shape there is a guess, so no number.
+      status = c > cMax ? 'above' : 'below';
+      note = status === 'above'
+        ? `Out of range: more than ${FAR}x the highest standard, no reliable value. Dilute the sample and run it again.`
+        : `Out of range: less than 1/${FAR} of the lowest standard, no reliable value. Report as below the lowest standard.`;
+      return { label, signal, n: ys.length, conc: NaN, status, note };
     } else if (c < cMin * (1 - 1e-9) || c > cMax * (1 + 1e-9)) {
       status = 'extrapolated';
       note = c < cMin

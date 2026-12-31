@@ -33,7 +33,7 @@
         { "@type": "Question", "name": "What is a 4PL curve?", "acceptedAnswer": { "@type": "Answer", "text": "A four-parameter logistic curve is an S-shaped curve defined by Bottom (signal with no analyte), Top (signal at saturation), the EC50 or inflection point (concentration halfway between them) and the Hill slope (steepness). It is the standard model for ELISA and other immunoassay standard curves." } },
         { "@type": "Question", "name": "Why not use a linear standard curve for ELISA?", "acceptedAnswer": { "@type": "Answer", "text": "ELISA signal is only roughly linear in the middle of the range; it flattens near the blank and near saturation. A straight line through all standards misreads samples at both ends. A 4PL fit follows the whole S shape, so more of the range is usable." } },
         { "@type": "Question", "name": "How are sample concentrations back-calculated?", "acceptedAnswer": { "@type": "Answer", "text": "By solving the fitted 4PL for X: concentration = 10^(LogEC50 - log10((Top - Bottom)/(Y - Bottom) - 1)/HillSlope), where Y is the mean signal of the sample. The result is then multiplied by your dilution factor." } },
-        { "@type": "Question", "name": "What does out of range mean?", "acceptedAnswer": { "@type": "Answer", "text": "A signal at or beyond the Bottom or Top of the curve has no concentration. A signal inside the curve but below the lowest or above the highest standard gives an extrapolated value, which is not reliable: dilute high samples and run them again, and report low ones as below the lowest standard." } }
+        { "@type": "Question", "name": "What does out of range mean?", "acceptedAnswer": { "@type": "Answer", "text": "A signal at or beyond the Bottom or Top of the curve has no concentration. A signal inside the curve but up to 2x past your standards (below the lowest or above the highest) gives a flagged, extrapolated value, which is not reliable; more than 2x past them gives no value. Dilute high samples and run them again, and report low ones as below the lowest standard." } }
       ]
     }
   ]
@@ -43,12 +43,18 @@
 <body>
 <a class="skip" href="#tool">Skip to the calculator</a>
 <header>
-  <p class="brand"><a href="https://jarbaslabs.dev/">Jarbas Labs</a></p>
+  <p class="brand"><a class="mark" href="/"><img src="/favicon.svg" alt="" width="24" height="24">IC50 Calculator</a><span class="by">by <a href="https://jarbaslabs.dev/">Jarbas Labs</a></span></p>
   <h1>4PL Calculator Online: ELISA Standard Curve</h1>
   <p class="lede">Paste your ELISA standards (concentration and signal), get the four-parameter logistic fit and the curve,
   then paste your samples and get their concentrations, with a clear flag when a sample is out of range.
   Free, no account, and your data never leaves this page. Dose-response work? Use the <a href="/">IC50 calculator</a>
   or the <a href="/ec50-calculator/">EC50 calculator</a>.</p>
+  <ul class="trust" aria-label="About this calculator">
+    <li>Fit validated against R <code>drc</code></li>
+    <li>Runs in your browser, data never uploaded</li>
+    <li>No sign-up</li>
+    <li><a href="https://github.com/jarbaslabs/ic50-calculator">Open source (MIT)</a></li>
+  </ul>
 </header>
 
 <main id="tool">
@@ -94,7 +100,7 @@
     <p id="sampleError" class="error" role="alert" hidden></p>
     <table id="sampleResults" hidden><caption class="sr">Back-calculated sample concentrations</caption>
       <thead><tr><th>Sample</th><th>Mean signal</th><th id="concHead">Concentration</th><th>Status</th></tr></thead><tbody></tbody></table>
-    <p class="hint">* extrapolated: inside the curve but outside your standards. Not reliable.</p>
+    <p class="hint">* extrapolated: inside the curve but outside your standards (up to 2x). Not reliable. More than 2x past them: no value.</p>
   </section>
 
   <section class="about" aria-labelledby="h-how">
@@ -110,7 +116,8 @@
     <h3>Out-of-range samples</h3>
     <p>A signal at or beyond Bottom or Top has no concentration: it is reported as "&lt; range" or "&gt; range". A signal inside the
     curve but below the lowest or above the highest standard is extrapolated and flagged: the curve is flat there, so small errors in
-    signal become large errors in concentration. Dilute high samples and run them again; report low ones as below the lowest standard.</p>
+    signal become large errors in concentration. More than 2x above the highest standard (or under half the lowest) the value is not
+    shown at all, also as "&gt; range" or "&lt; range". Dilute high samples and run them again; report low ones as below the lowest standard.</p>
     <p>The example data are made up for illustration (a sandwich ELISA from 0 to 1000 pg/mL); they are not real lab results.</p>
     <h3>What it does not do (yet)</h3>
     <p>Weighted fits (such as 1/Y²), 5-parameter asymmetric fits, several plates or curves at once, and automatic limits of detection.</p>

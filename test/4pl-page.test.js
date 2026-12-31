@@ -98,7 +98,8 @@ test('back-calculation flags out-of-range samples and applies the dilution', () 
   assert.ok(Math.abs(by.S1.signal - 0.605) < 1e-9, 'replicates averaged');
   assert.equal(by.S3.status, 'extrapolated'); assert.ok(by.S3.conc < 15.6);
   assert.match(by.S3.note, /Out of range: below the lowest standard/);
-  assert.ok(['extrapolated', 'above'].includes(by.S4.status), by.S4.status);
+  assert.equal(by.S4.status, 'above'); assert.ok(Number.isNaN(by.S4.conc)); // ~4x the top standard: no number
+  assert.match(by.S4.note, /more than 2x the highest standard/);
   assert.equal(by.S5.status, 'above'); assert.ok(Number.isNaN(by.S5.conc));
   assert.match(by.S5.note, /^Out of range/);
   const low = backCalculate(f, [{ label: 'x', signals: [0.001] }])[0];
@@ -137,4 +138,22 @@ test('space-separated samples with decimal commas', () => {
   assert.deepEqual(parseSamples('S1 0,84 0,86')[0].signals, [0.84, 0.86]);
   assert.deepEqual(parseSamples('S1, 0.84, 0.86')[0].signals, [0.84, 0.86]);
   assert.deepEqual(parseSamples('S1,0.84,0.86')[0].signals, [0.84, 0.86]);
+});
+
+test('far outside the standards (more than 2x) gives no number; up to 2x stays extrapolated', () => {
+  const fit = { bottom: 0, top: 1, logIC50: 2, hill: 1, summary: [{ dose: 10 }, { dose: 1000 }] };
+  const y = c => 1 / (1 + Math.pow(10, 2 - Math.log10(c))); // forward 4PL, so inverse gives c back
+  const [a, b, c, d, e] = backCalculate(fit, [1999, 2001, 5.01, 4.99, 1000].map(x => ({ label: String(x), signals: [y(x)] })));
+  assert.equal(a.status, 'extrapolated'); assert.ok(Math.abs(a.conc - 1999) < 1e-6);
+  assert.equal(b.status, 'above'); assert.ok(Number.isNaN(b.conc)); assert.match(b.note, /Dilute/);
+  assert.equal(c.status, 'extrapolated');
+  assert.equal(d.status, 'below'); assert.ok(Number.isNaN(d.conc)); assert.match(d.note, /below the lowest standard/);
+  assert.equal(e.status, 'ok');
+  // Decreasing curve (competitive ELISA): same rule, by concentration.
+  const dec = { ...fit, hill: -1 };
+  const yd = x => 1 / (1 + Math.pow(10, (2 - Math.log10(x)) * -1));
+  const [f2, g2] = backCalculate(dec, [3000, 3].map(x => ({ label: 'x', signals: [yd(x)] })));
+  assert.equal(f2.status, 'above'); assert.equal(g2.status, 'below');
+  // Dilution does not change the decision (it is about the curve, not the reported value).
+  assert.equal(backCalculate(fit, [{ label: 'x', signals: [y(1999)] }], { dilution: 10 })[0].status, 'extrapolated');
 });

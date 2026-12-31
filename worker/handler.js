@@ -31,7 +31,7 @@ export async function allowed(request, env) {
 async function readJson(request) {
   const t = await readCapped(request, MAX_BODY);
   if (t === null) return { tooLarge: true };
-  try { return { body: JSON.parse(t) }; } catch { return { parseError: true }; }
+  try { return { body: JSON.parse(t) }; } catch { return { parseError: true, hint: /\b(NaN|-?Infinity)\b/.test(t.slice(0, MAX_BODY)) ? ': NaN and Infinity are not valid JSON; send null for a missing value (pandas: df.where(df.notna(), None))' : '' }; }
 }
 
 async function mcpRoute(request, env) {
@@ -41,7 +41,7 @@ async function mcpRoute(request, env) {
   if (request.method !== 'POST') return json({ error: 'use POST' }, 405, { ...cors, headers: { Allow: 'POST, OPTIONS' } });
   const r = await readJson(request);
   if (r.tooLarge) return json(rpcError(null, -32600, 'request too large (max 256 KB)'), 413, cors);
-  if (r.parseError) return json(rpcError(null, -32700, 'parse error'), 400, cors);
+  if (r.parseError) return json(rpcError(null, -32700, 'parse error' + r.hint), 400, cors);
   const msg = r.body;
   if (Array.isArray(msg)) return json(rpcError(null, -32600, 'batch requests are not supported: send one JSON-RPC message per POST'), 400, cors);
   if (msg && typeof msg === 'object' && msg.method === 'tools/call' && msg.id !== undefined && !(await allowed(request, env))) {
@@ -58,7 +58,7 @@ async function apiRoute(request, env, run) {
   if (request.method !== 'POST') return json({ error: 'use POST with a JSON body; see /openapi.json' }, 405, { ...cors, headers: { Allow: 'POST, OPTIONS' } });
   const r = await readJson(request);
   if (r.tooLarge) return json({ error: 'request too large (max 256 KB)' }, 413, cors);
-  if (r.parseError) return json({ error: 'invalid JSON body' }, 400, cors);
+  if (r.parseError) return json({ error: 'invalid JSON body' + r.hint }, 400, cors);
   if (!(await allowed(request, env))) return json({ error: LIMITED }, 429, { ...cors, headers: { 'Retry-After': '60' } });
   try { return json(run(r.body), 200, cors); }
   catch (e) { return e instanceof InputError ? json({ error: e.message }, 400, cors) : json({ error: 'internal error' }, 500, cors); }

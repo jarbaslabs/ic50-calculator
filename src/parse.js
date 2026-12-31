@@ -13,27 +13,49 @@ export function parseTable(text) {
   let delim;
   if (sample.includes('\t')) delim = '\t';
   else if (sample.includes(';')) delim = ';';
-  else if (sample.includes(',') && !/^\s*[-+]?\d+,\d+\s*$/m.test(sample)) delim = ',';
+  // A lone "1,55" line reads as one comma-decimal number, unless other lines use dot decimals (English CSV).
+  else if (sample.includes(',') && !(/^\s*[-+]?\d+,\d+\s*$/m.test(sample) && !/\d\.\d/.test(sample))) delim = ',';
   else delim = /\s+/;
   // With tab/semicolon/space separators a comma is a decimal mark (European Excel).
   const commaDecimal = delim !== ',';
+  const rows = lines.map(l => l.split(delim));
+  // Which mark is the decimal, decided for the whole table: "0,5" anywhere means comma decimals (then "1.000" is a
+  // thousand), "0.01" anywhere means dot decimals (then "1,000" is a thousand). A cell with both: the last one is decimal.
+  let locale = null;
+  if (commaDecimal) {
+    // Only number-like cells count, so a header such as "conc 0,5 mM" cannot pick the locale.
+    const cells = rows.flat().map(c => c.trim().replace(/^"|"$/g, '')).filter(c => /^[-+]?[\d.,]+([eE][-+]?\d+)?$/.test(c));
+    const br = cells.some(c => /\d,\d/.test(c) && !/^[-+]?\d{1,3}(,\d{3})+(\.\d*)?$/.test(c));
+    const us = cells.some(c => /\d\.\d/.test(c) && !/^[-+]?\d{1,3}(\.\d{3})+(,\d*)?$/.test(c));
+    if (br && !us) locale = 'comma'; else if (us && !br) locale = 'dot';
+  }
   const num = s => {
-    let t = String(s).trim();
+    let t = String(s).trim().replace(/^"|"$/g, '');
     if (t === '') return null;
-    if (commaDecimal) t = t.replace(',', '.');
-    t = t.replace(/^"|"$/g, '');
+    if (commaDecimal) {
+      const both = t.includes(',') && t.includes('.');
+      const mark = both ? (t.lastIndexOf(',') > t.lastIndexOf('.') ? 'comma' : 'dot') : locale;
+      if (mark === 'comma') t = t.replace(/\./g, '').replace(',', '.');
+      else if (mark === 'dot') t = t.replace(/,/g, '');
+      else t = t.replace(',', '.');
+    }
     const v = Number(t);
     return Number.isFinite(v) ? v : NaN;
   };
-  const rows = lines.map(l => l.split(delim));
+  // Missing-value markers from Excel/R/pandas count as an empty cell in the response columns.
+  const MISSING = /^(na|n\/a|#n\/a|nan|n\.d\.|nd|null)$/i;
+  const rep = s => MISSING.test(String(s).trim().replace(/^"|"$/g, '')) ? null : num(s);
+  // Echo a bad cell in the error, shortened: a pasted 400k-char cell must not fill the page.
+  const show = c => { const t = String(c).trim(); return t.length > 40 ? t.slice(0, 40) + '…' : t; };
   let header = null;
   if (rows.length && Number.isNaN(num(rows[0][0]) ?? NaN)) header = rows.shift().map(s => s.trim().replace(/^"|"$/g, ''));
   const doses = [], responses = [];
   rows.forEach((r, i) => {
     const d = num(r[0]);
-    if (d === null || Number.isNaN(d)) throw new Error(`Line ${i + 1 + (header ? 1 : 0)}: the first column (dose) is not a number: "${r[0]}"`);
-    const reps = r.slice(1).map(num);
-    if (reps.some(v => Number.isNaN(v))) throw new Error(`Line ${i + 1 + (header ? 1 : 0)}: a response is not a number.`);
+    if (d === null || Number.isNaN(d)) throw new Error(`Line ${i + 1 + (header ? 1 : 0)}: the first column (dose) is not a number: "${show(r[0])}"`);
+    const reps = r.slice(1).map(rep);
+    const bad = r.slice(1).find((c, j) => Number.isNaN(reps[j]));
+    if (bad !== undefined) throw new Error(`Line ${i + 1 + (header ? 1 : 0)}: a response is not a number: "${show(bad)}". Leave the cell empty for a missing value.`);
     if (!reps.some(v => v !== null)) throw new Error(`Line ${i + 1 + (header ? 1 : 0)}: no response values.`);
     doses.push(d);
     responses.push(reps);

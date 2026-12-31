@@ -46,11 +46,17 @@
 <body data-example="excel">
 <a class="skip" href="#guide">Skip to the guide</a>
 <header>
-  <p class="brand"><a href="https://jarbaslabs.dev/">Jarbas Labs</a></p>
+  <p class="brand"><a class="mark" href="/"><img src="/favicon.svg" alt="" width="24" height="24">IC50 Calculator</a><span class="by">by <a href="https://jarbaslabs.dev/">Jarbas Labs</a></span></p>
   <h1>How to Calculate IC50 in Excel</h1>
   <p class="lede">A step-by-step guide with formulas you can copy: log the doses, normalize the response, get a quick estimate by
   interpolation, then fit a real four-parameter logistic (4PL) curve with Solver. At the end you can paste the same two columns into a
   free <a href="/">IC50 calculator</a> that does the fit, the 95% confidence interval and the figure for you.</p>
+  <ul class="trust" aria-label="About this calculator">
+    <li>Fit validated against R <code>drc</code></li>
+    <li>Runs in your browser, data never uploaded</li>
+    <li>No sign-up</li>
+    <li><a href="https://github.com/jarbaslabs/ic50-calculator">Open source (MIT)</a></li>
+  </ul>
 </header>
 
 <main id="guide">

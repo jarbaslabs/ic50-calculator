@@ -42,10 +42,16 @@
 <body data-example="hill">
 <a class="skip" href="#tool">Skip to the calculator</a>
 <header>
-  <p class="brand"><a href="https://jarbaslabs.dev/">Jarbas Labs</a></p>
+  <p class="brand"><a class="mark" href="/"><img src="/favicon.svg" alt="" width="24" height="24">IC50 Calculator</a><span class="by">by <a href="https://jarbaslabs.dev/">Jarbas Labs</a></span></p>
   <h1>Hill Slope Calculator</h1>
   <p class="lede">Paste dose-response data and get the Hill slope (the hill coefficient of the 4PL fit) with its 95% confidence interval,
   plus the IC50 or EC50 and a journal-ready figure. Free, no account, and your data never leaves this page.</p>
+  <ul class="trust" aria-label="About this calculator">
+    <li>Fit validated against R <code>drc</code></li>
+    <li>Runs in your browser, data never uploaded</li>
+    <li>No sign-up</li>
+    <li><a href="https://github.com/jarbaslabs/ic50-calculator">Open source (MIT)</a></li>
+  </ul>
 </header>
 
 <main id="tool">

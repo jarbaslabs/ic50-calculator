@@ -19,11 +19,11 @@ const EXAMPLE_STD = `Conc (pg/mL)\tOD1\tOD2
 500\t1.925\t2.096
 1000\t2.536\t2.266`;
 
-// Illustrative unknowns: two in range, one near the blank, one above the top standard, one saturated.
+// Illustrative unknowns: two in range, one just below the lowest standard (extrapolated), one far above the top standard, one saturated.
 const EXAMPLE_SAMPLES = `Sample\tOD1\tOD2
 S1\t0.612\t0.598
 S2\t1.734\t1.802
-S3\t0.081\t0.079
+S3\t0.112\t0.108
 S4\t2.71\t2.69
 S5\t3.4\t3.5`;
 
