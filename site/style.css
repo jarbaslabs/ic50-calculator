@@ -137,3 +137,22 @@ footer a { color: var(--muted); display: inline-block; padding: 4px 0; }
   td + td, th + td { white-space: normal; font-size: .8125rem; }
   #sampleResults { font-size: .8125rem; }
 }
+/* Samples table on phones (< 480 px): each sample is a 2-line card row. Line 1: sample, signal, concentration
+   (mono, right-aligned); line 2: the status sentence at full width. The Status header stays for screen readers. */
+@media (max-width: 479px) {
+  #sampleResults[hidden] { display: none; }
+  #sampleResults, #sampleResults thead, #sampleResults tbody { display: block; }
+  #sampleResults tr { display: grid; grid-template-columns: minmax(4.5rem, 1fr) auto minmax(5.5rem, auto); column-gap: 10px;
+    align-items: baseline; border-bottom: 1px solid var(--line); }
+  #sampleResults thead tr { background: var(--head); align-items: end; }
+  #sampleResults th, #sampleResults td { border-bottom: 0; padding: 8px 8px 2px; }
+  #sampleResults thead th { padding-bottom: 8px; white-space: normal; overflow-wrap: normal; }
+  #sampleResults thead th:last-child { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  #sampleResults td:first-child { overflow-wrap: anywhere; }
+  #sampleResults td + td { white-space: nowrap; font-size: .875rem; }
+  #sampleResults td:last-child { grid-column: 1 / -1; white-space: normal; font-size: .8125rem; line-height: 1.45; padding: 0 8px 10px; }
+  #sampleResults tr.flag { background: #fff8e6; }
+}
+@media (prefers-color-scheme: dark) {
+  #sampleResults tr.flag, #sampleResults tr.flag td { background: var(--warn-bg); color: var(--warn); }
+}

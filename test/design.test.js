@@ -47,3 +47,18 @@ test('home footer links the API and the Glama connector listing (backlink for aw
   assert.ok(footer.includes('href="https://glama.ai/mcp/connectors/dev.jarbaslabs.ic50/ic50-calculator"'));
   assert.ok(footer.includes('href="/openapi.json"'));
 });
+
+test('4PL samples table stacks the status on its own line on phones, keeps it for screen readers, desktop untouched', () => {
+  const m = css.match(/@media \(max-width: 479px\) \{([\s\S]*?)\n\}/);
+  assert.ok(m, 'phone block for the samples table');
+  const b = m[1];
+  assert.match(b, /#sampleResults tr \{ display: grid;/);
+  assert.match(b, /#sampleResults td:last-child \{ grid-column: 1 \/ -1;/);
+  // the Status header is visually hidden, never display:none, so each status cell keeps its column name
+  assert.match(b, /#sampleResults thead th:last-child \{ position: absolute;[^}]*clip:/);
+  assert.doesNotMatch(b, /thead th:last-child \{[^}]*display: none/);
+  assert.match(css, /@media \(prefers-color-scheme: dark\) \{\s*#sampleResults tr\.flag/);
+  assert.match(css, /#sampleResults\[hidden\] \{ display: none; \}/);
+  // the markup the CSS relies on is unchanged: 4 header cells in this order
+  assert.match(read('4pl-calculator/index.html'), /<thead><tr><th>Sample<\/th><th>Mean signal<\/th><th id="concHead">Concentration<\/th><th>Status<\/th><\/tr><\/thead>/);
+});
