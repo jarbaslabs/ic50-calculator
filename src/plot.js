@@ -60,6 +60,9 @@ export function renderSVG(fit, o = {}) {
   ymin = Math.floor(ymin / step) * step; ymax = Math.ceil(ymax / step) * step;
   if (ymax === ymin) ymax = ymin + step;
 
+  // Y ticks by integer index, capped: with huge values (1e20) y += step can stop changing y and loop forever.
+  const yTicks = [];
+  for (let i = 0; i <= 50; i++) { const y = ymin + i * step; if (!(y <= ymax + step / 1e6)) break; yTicks.push(y); }
   const X = x => ml + (x - xmin) / (xmax - xmin) * pw;
   const Y = y => mt + ph - (y - ymin) / (ymax - ymin) * ph;
   const out = [];
@@ -78,7 +81,7 @@ export function renderSVG(fit, o = {}) {
       out.push(`<line x1="${r2(xm)}" y1="${r2(mt + ph)}" x2="${r2(xm)}" y2="${r2(mt + ph + tick * 0.55)}"/>`);
     }
   }
-  for (let y = ymin; y <= ymax + step / 1e6; y += step) {
+  for (const y of yTicks) {
     out.push(`<line x1="${r2(ml - tick)}" y1="${r2(Y(y))}" x2="${r2(ml)}" y2="${r2(Y(y))}"/>`);
   }
   out.push(`</g>`);
@@ -88,7 +91,7 @@ export function renderSVG(fit, o = {}) {
     const tx = r2(X(d)), ty = r2(mt + ph + tick + fs * 1.1);
     out.push(`<text x="${tx}" y="${ty}" text-anchor="middle">10<tspan dy="${r2(-fs * 0.4)}" font-size="${r2(fs * 0.72)}">${d < 0 ? '−' + -d : d}</tspan></text>`);
   }
-  for (let y = ymin; y <= ymax + step / 1e6; y += step) {
+  for (const y of yTicks) {
     out.push(`<text x="${r2(ml - tick - fs * 0.3)}" y="${r2(Y(y) + fs * 0.35)}" text-anchor="end">${esc(formatNumber(Math.round(y / step) * step, 4))}</text>`);
   }
   out.push(`<text x="${r2(ml + pw / 2)}" y="${r2(H - fs * 0.8)}" text-anchor="middle">${esc(o.xLabel || 'Concentration')}</text>`);

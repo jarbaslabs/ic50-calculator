@@ -69,5 +69,6 @@ export function parseTable(text) {
 export function safeCell(v) {
   if (typeof v !== 'string') return v;
   const s = v.replace(/[\t\r\n]/g, ' ');
-  return /^[=+\-@]/.test(s) ? "'" + s : s;
+  // Leading whitespace (any Unicode space, BOM), zero-width chars or quotes before =+-@ (or their fullwidth forms) still start a formula in Excel/Sheets.
+  return /^[\s\u200b-\u200d\u2060"]*[=+\-@\uff1d\uff0b\uff0d\uff20]/.test(s) ? "'" + s : s;
 }
