@@ -28,7 +28,8 @@ export function backCalculate(fit, samples, opts = {}) {
   const dil = opts.dilution === undefined || opts.dilution === '' ? 1 : Number(opts.dilution);
   if (!Number.isFinite(dil) || dil <= 0) throw new Error('dilution factor must be a number greater than 0');
   const doses = fit.summary.map(s => s.dose);
-  const cMin = Math.min(...doses), cMax = Math.max(...doses);
+  let cMin = Infinity, cMax = -Infinity;
+  for (const d of doses) { if (d < cMin) cMin = d; if (d > cMax) cMax = d; }
   const lo = Math.min(fit.bottom, fit.top), hi = Math.max(fit.bottom, fit.top);
   return samples.map(({ label, signals }) => {
     const ys = signals.filter(Number.isFinite);
@@ -60,25 +61,38 @@ export function backCalculate(fit, samples, opts = {}) {
  * Parse pasted unknowns. One sample per line: optional label, then one or more signal values (replicates are averaged).
  * Separators: tab, semicolon (decimal comma allowed), comma or spaces.
  */
+export const MAX_SAMPLES = 10000;
+
 export function parseSamples(text) {
   const out = [];
-  String(text).split(/\r?\n/).forEach((line, i) => {
+  const ignored = [];
+  let seen = 0;
+  const lines = String(text).split(/\r?\n/);
+  if (lines.filter(l => l.trim()).length > MAX_SAMPLES) throw new Error(`too many rows (max ${MAX_SAMPLES} samples)`);
+  lines.forEach((line, i) => {
     if (!line.trim()) return;
+    const first = seen++ === 0;
+    let spacesOnly = !/[\t;,]/.test(line);
     let cells;
     if (/[\t;]/.test(line)) cells = line.split(/[\t;]/).map(c => c.trim().replace(/^(-?\d*),(\d+)$/, '$1.$2'));
     // "S1 0,84 0,86": spaces separate and every comma sits between digits, so commas are decimal commas.
     else if (/\s/.test(line.trim()) && /,/.test(line) && !/,(?!\d)|(^|\D),/.test(line.trim()))
-      cells = line.trim().split(/\s+/).map(c => c.replace(/^(-?\d*),(\d+)$/, '$1.$2'));
+    { cells = line.trim().split(/\s+/).map(c => c.replace(/^(-?\d*),(\d+)$/, '$1.$2')); spacesOnly = true; }
     else cells = line.trim().split(/\s*,\s*|\s+/);
     cells = cells.filter(c => c !== '');
-    const num = c => /^[-+]?(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?$/.test(c);
+    const num = c => /^[-+]?(\d+(\.\d*)?|\.\d+)([eE][-+]?\d+)?$/.test(c); // unambiguous: no quadratic backtracking on long digit runs
     // Signals are the trailing run of numbers; anything before them is the label ("Sample 3  0.84" works).
     let k = cells.length;
     while (k > 0 && num(cells[k - 1])) k--;
+    // Spaces only, "Sample 3 0.84": a short whole number right after a word is part of the name, not a signal
+    // (signals are rarely small integers; counts like 12000 stay signals). Tabs/semicolons/commas are unambiguous.
+    if (spacesOnly && k > 0 && k < cells.length - 1 && /^[A-Za-z_-]+$/.test(cells[k - 1]) && /^\d{1,3}$/.test(cells[k])) k++;
     const signals = cells.slice(k).map(Number);
-    if (!signals.length) return; // header or comment line
+    if (!signals.length) { if (!first) ignored.push(i + 1); return; } // first line = header; others are reported
     out.push({ label: cells.slice(0, k).join(' ') || `Sample ${out.length + 1}`, signals, line: i + 1 });
   });
   if (!out.length) throw new Error('no sample signals found: paste one sample per line (optional name, then the signal)');
+  // Lines without any number (other than a first header line) are skipped, and listed so the page can say so.
+  out.ignored = ignored;
   return out;
 }

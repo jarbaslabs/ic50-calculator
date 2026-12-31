@@ -1,7 +1,7 @@
 // /4pl-calculator/: ELISA standard curve (4PL fit) + back-calculation of unknown samples (inverse 4PL).
 // Separate from app.js so the IC50 and EC50 pages stay untouched; reuses the same engine and plot code.
 import { fit4pl } from './lib/fit4pl.js';
-import { parseTable } from './lib/parse.js';
+import { parseTable, safeCell } from './lib/parse.js';
 import { renderSVG, formatNumber } from './lib/plot.js';
 import { backCalculate, parseSamples } from './lib/inverse4pl.js';
 
@@ -36,7 +36,7 @@ function fitCurve() {
   lastFit = null;
   try {
     const t = parseTable($('data').value);
-    if (t.header && t.header[0]) { const m = t.header[0].match(/\(([^)]+)\)/); if (m) $('unit').value = m[1]; }
+    if (t.header && t.header[0]) { const m = t.header[0].match(/\(([^()]+)\)/); if (m) $('unit').value = m[1]; }
     // Blank / zero standards cannot sit on a log axis: leave them out of the fit and say so.
     const keep = t.doses.map(d => d > 0);
     const blanks = t.responses.filter((_, i) => !keep[i]).flat().filter(Number.isFinite);
@@ -48,8 +48,10 @@ function fitCurve() {
   const f = lastFit, u = unit() ? ` (${unit()})` : '';
   const ci = n => 'hill' === n || 'top' === n || 'bottom' === n ? `${formatNumber(f.ci[n][0])} to ${formatNumber(f.ci[n][1])}` : '';
   const rows = [
-    ['Bottom (signal at zero)', formatNumber(f.bottom), ci('bottom')],
-    ['Top (signal at saturation)', formatNumber(f.top), ci('top')],
+    // Bottom is always the lower plateau (engine keeps Bottom < Top). Rising curve (sandwich ELISA): Bottom is the
+    // signal at zero. Falling curve (competitive ELISA): Bottom is the signal at saturation, Top the signal at zero.
+    [f.hill > 0 ? 'Bottom (signal at zero)' : 'Bottom (signal at saturation)', formatNumber(f.bottom), ci('bottom')],
+    [f.hill > 0 ? 'Top (signal at saturation)' : 'Top (signal at zero)', formatNumber(f.top), ci('top')],
     [`EC50 / inflection point${u}`, formatNumber(f.ic50), `${formatNumber(f.ic50CI[0])} to ${formatNumber(f.ic50CI[1])}`],
     ['Hill slope', formatNumber(f.hill), ci('hill')],
     ['R²', formatNumber(f.rSquared, 4), ''],
@@ -75,8 +77,8 @@ function fitCurve() {
 function calc() {
   showError('sampleError', '');
   if (!lastFit) { showError('sampleError', 'Fit the standard curve first.'); return; }
-  let res;
-  try { res = backCalculate(lastFit, parseSamples($('samples').value), { dilution: $('dilution').value.trim() }); }
+  let res, parsed;
+  try { parsed = parseSamples($('samples').value); res = backCalculate(lastFit, parsed, { dilution: $('dilution').value.trim() }); }
   catch (e) { $('sampleResults').hidden = true; showError('sampleError', e.message); return; }
   const u = unit() ? ` (${unit()})` : '';
   $('concHead').textContent = `Concentration${u}`;
@@ -90,7 +92,16 @@ function calc() {
     tb.append(tr);
   }
   $('sampleResults').hidden = false;
-  $('copySamples').onclick = () => copy([['Sample', 'Mean signal', `Concentration${u}`, 'Status'], ...res.map(r => [r.label, r.signal, Number.isFinite(r.conc) ? r.conc : '', r.note])].map(r => r.join('\t')).join('\n'));
+  // Lines with no number are skipped: say so next to the table instead of dropping them silently.
+  let note = document.getElementById('ignoredNote'); // created here: the page HTML has no slot for it
+  if (!note) {
+    note = document.createElement('p'); note.id = 'ignoredNote'; note.setAttribute('role', 'status');
+    $('sampleResults').after(note);
+  }
+  const ig = parsed.ignored || [];
+  note.textContent = ig.length ? `${ig.length} line${ig.length > 1 ? 's' : ''} ignored (no number found): line${ig.length > 1 ? 's' : ''} ${ig.slice(0, 10).join(', ')}${ig.length > 10 ? ', ...' : ''}.` : '';
+  note.hidden = !ig.length;
+  $('copySamples').onclick = () => copy([['Sample', 'Mean signal', `Concentration${u}`, 'Status'], ...res.map(r => [safeCell(r.label), r.signal, Number.isFinite(r.conc) ? r.conc : '', r.note])].map(r => r.join('\t')).join('\n'));
 }
 
 async function copy(text) {

@@ -63,3 +63,13 @@ test('PNG DPI chunk: inserted after IHDR with valid CRC and 300 dpi', () => {
   assert.equal(setPngDpi(out, 600).length, out.length); // replaces, does not duplicate
   assert.throws(() => setPngDpi(new Uint8Array([1, 2, 3]), 300), /not a PNG/);
 });
+
+test('security: safeCell neutralises formula injection in copied sample labels', async () => {
+  const { safeCell } = await import('../src/parse.js');
+  assert.equal(safeCell('=HYPERLINK("http://x","y")'), `'=HYPERLINK("http://x","y")`);
+  assert.equal(safeCell('+1'), "'+1");
+  assert.equal(safeCell('@SUM(A1)'), "'@SUM(A1)");
+  assert.equal(safeCell('S1'), 'S1');
+  assert.equal(safeCell('a\tb'), 'a b');
+  assert.equal(safeCell(0.5), 0.5);
+});

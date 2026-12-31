@@ -2,9 +2,13 @@
 // First column = dose, other columns = replicate responses. Optional header row.
 // Pure ES module.
 
+// Same cap as the fit engine (src/fit4pl.js MAX_POINTS); +1 allows a header line.
+export const MAX_ROWS = 10000;
+
 export function parseTable(text) {
   if (typeof text !== 'string' || !text.trim()) throw new Error('Paste some data first: dose in the first column, responses in the next columns.');
   const lines = text.replace(/\r\n?/g, '\n').split('\n').filter(l => l.trim() !== '');
+  if (lines.length > MAX_ROWS + 1) throw new Error(`Too many rows (max ${MAX_ROWS}). Paste one dose-response curve at a time.`);
   const sample = lines.slice(0, 5).join('\n');
   let delim;
   if (sample.includes('\t')) delim = '\t';
@@ -36,4 +40,12 @@ export function parseTable(text) {
   });
   if (!doses.length) throw new Error('No data rows found.');
   return { header, doses, responses };
+}
+
+// Text cell for a TSV/CSV the user pastes into Excel/Sheets: a label starting with = + - @ (or tab/CR) would run as a
+// formula there (CSV/formula injection), so prefix it with an apostrophe. Numbers are passed through unchanged.
+export function safeCell(v) {
+  if (typeof v !== 'string') return v;
+  const s = v.replace(/[\t\r\n]/g, ' ');
+  return /^[=+\-@]/.test(s) ? "'" + s : s;
 }

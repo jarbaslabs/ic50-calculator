@@ -44,8 +44,20 @@ const EXAMPLE_EXCEL = `Conc (µM)\tResponse (%)
 10\t6.2
 30\t2.5`;
 
+// Example for /hill-slope/: made-up numbers (not real lab data), a steep inhibitor curve, Hill slope near -2.2, IC50 near 0.3 µM.
+const EXAMPLE_HILL = `Conc (µM)\tRep1\tRep2\tRep3
+0.01\t99.1\t96.3\t98.5
+0.03\t96.5\t99.2\t96.9
+0.1\t91.8\t88.8\t90.9
+0.2\t68.1\t71.1\t71.6
+0.3\t51.4\t48.2\t50.9
+0.5\t24.3\t27.2\t24.8
+1\t9.8\t7.3\t8.8
+3\t2.0\t4.0\t1.1
+10\t2.9\t1.3\t3.2`;
+
 // Pages pick their example with <body data-example="ec50">; the root page uses the IC50 one.
-const EXAMPLES = { ic50: EXAMPLE, ec50: EXAMPLE_EC50, excel: EXAMPLE_EXCEL };
+const EXAMPLES = { ic50: EXAMPLE, ec50: EXAMPLE_EC50, excel: EXAMPLE_EXCEL, hill: EXAMPLE_HILL };
 const pageExample = EXAMPLES[document.body.dataset.example] || EXAMPLE;
 
 for (const [k, p] of Object.entries(PRESETS)) {
@@ -75,7 +87,7 @@ function run() {
   try {
     const t = parseTable($('data').value);
     if (t.header && t.header[0]) {
-      const m = t.header[0].match(/\(([^)]+)\)/);
+      const m = t.header[0].match(/\(([^()]+)\)/);
       if (m) { $('unit').value = m[1]; $('xLabel').value = t.header[0]; }
     }
     lastFit = fit4pl(t.doses, t.responses, { fixTop: $('fixTop').value.trim(), fixBottom: $('fixBottom').value.trim(), fixHill: $('fixHill').value.trim() });

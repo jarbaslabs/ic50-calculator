@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hill Slope Calculator: Dose Response Hill Coefficient</title>
+<meta name="description" content="Free hill slope calculator: paste dose-response data, get the Hill slope (hill coefficient) with 95% CI from a 4PL fit, plus IC50/EC50 and a figure.">
+<link rel="canonical" href="https://ic50.jarbaslabs.dev/hill-slope/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Hill slope calculator: Hill coefficient of a dose-response curve, with 95% CI">
+<meta property="og:description" content="Paste dose-response data, get the Hill slope with its confidence interval from a 4PL fit. Free, no signup, data stays in your browser.">
+<meta property="og:url" content="https://ic50.jarbaslabs.dev/hill-slope/">
+<meta name="theme-color" content="#1d3557">
+<link rel="stylesheet" href="../style.css">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebApplication",
+      "name": "Hill Slope Calculator by Jarbas Labs",
+      "url": "https://ic50.jarbaslabs.dev/hill-slope/",
+      "applicationCategory": "ScientificApplication",
+      "operatingSystem": "Any (web browser)",
+      "description": "Free online hill slope calculator for dose-response curves. Four-parameter logistic (4PL) fit that reports the Hill slope (hill coefficient) with its 95% confidence interval, plus IC50 or EC50, R² and journal-sized SVG and 300 dpi PNG figures. The Hill slope can be left free or fixed. No signup; data never leaves the browser.",
+      "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+      "publisher": { "@type": "Organization", "name": "Jarbas Labs", "url": "https://jarbaslabs.dev/" }
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        { "@type": "Question", "name": "What is the Hill slope in a dose-response curve?", "acceptedAnswer": { "@type": "Answer", "text": "It is the steepness parameter of the four-parameter logistic (4PL) model, Y = Bottom + (Top - Bottom)/(1 + 10^((LogIC50 - X) x HillSlope)). A Hill slope of magnitude 1 means the response goes from 10% to 90% of its range over about two log units (81-fold in concentration). Larger magnitudes give a steeper curve, smaller ones a shallower curve." } },
+        { "@type": "Question", "name": "Why is my Hill slope negative?", "acceptedAnswer": { "@type": "Answer", "text": "With this form of the equation, a curve that falls as the dose rises (an inhibitor) has a negative Hill slope, and a curve that rises (an agonist) has a positive one. The sign only gives the direction; the magnitude gives the steepness. Some software reports the magnitude only, so compare absolute values." } },
+        { "@type": "Question", "name": "Should I fix the Hill slope at 1 or leave it free?", "acceptedAnswer": { "@type": "Answer", "text": "Leave it free when you have enough doses across the transition (roughly 3 or more between the plateaus). Fix it (at -1 for a falling curve, +1 for a rising one) when the data are sparse or noisy and a free fit gives an implausible or very uncertain slope. Fixing a wrong slope biases the IC50, so check the residuals and R²." } },
+        { "@type": "Question", "name": "Does a Hill slope above 1 mean cooperative binding?", "acceptedAnswer": { "@type": "Answer", "text": "Not necessarily. The Hill slope of a 4PL fit describes the shape of a functional response, which also depends on signal amplification, receptor reserve, assay artifacts and compound aggregation. It equals a binding Hill coefficient only in simple direct-binding conditions." } }
+      ]
+    }
+  ]
+}
+</script>
+</head>
+<body data-example="hill">
+<a class="skip" href="#tool">Skip to the calculator</a>
+<header>
+  <p class="brand"><a href="https://jarbaslabs.dev/">Jarbas Labs</a></p>
+  <h1>Hill Slope Calculator</h1>
+  <p class="lede">Paste dose-response data and get the Hill slope (the hill coefficient of the 4PL fit) with its 95% confidence interval,
+  plus the IC50 or EC50 and a journal-ready figure. Free, no account, and your data never leaves this page.</p>
+</header>
+
+<main id="tool">
+  <section class="panel" aria-labelledby="h-data">
+    <h2 id="h-data">1. Your data</h2>
+    <p class="hint">First column: concentration (not log). Next columns: one per replicate. Copy straight from Excel; a header row is optional; empty cells are fine.</p>
+    <label for="data" class="sr">Dose-response data</label>
+    <textarea id="data" rows="11" spellcheck="false" placeholder="Conc&#9;Rep1&#9;Rep2&#9;Rep3&#10;0.01&#9;99&#9;96&#9;98&#10;0.03&#9;96&#9;99&#9;97&#10;..."></textarea>
+    <div class="row">
+      <button type="button" id="example" class="secondary">Load steep-curve example</button>
+      <button type="button" id="fit">Fit curve</button>
+    </div>
+    <details>
+      <summary>Fit options (fix the Hill slope here)</summary>
+      <div class="grid">
+        <label>Fix Top <input id="fixTop" inputmode="decimal" placeholder="free (e.g. 100)"></label>
+        <label>Fix Bottom <input id="fixBottom" inputmode="decimal" placeholder="free (e.g. 0)"></label>
+        <label>Fix Hill slope <input id="fixHill" inputmode="decimal" placeholder="free (e.g. -1 or 1)"></label>
+      </div>
+      <p class="hint">To fix the Hill slope at 1, type −1 for a falling (inhibitor) curve and 1 for a rising (agonist) curve.</p>
+    </details>
+    <p id="error" class="error" role="alert" hidden></p>
+  </section>
+
+  <section class="panel" id="out" aria-labelledby="h-res" hidden>
+    <h2 id="h-res">2. Results</h2>
+    <ul id="warnings" class="warnings"></ul>
+    <table id="results"><caption class="sr">Fitted parameters</caption><tbody></tbody></table>
+    <div class="row">
+      <button type="button" id="copyTable" class="secondary">Copy table (for Excel)</button>
+      <button type="button" id="copyMethods" class="secondary">Copy methods text</button>
+      <span id="copied" class="hint" aria-live="polite"></span>
+    </div>
+    <p id="methods" class="methods"></p>
+  </section>
+
+  <section class="panel" id="figpanel" aria-labelledby="h-fig" hidden>
+    <h2 id="h-fig">3. Figure</h2>
+    <div class="grid">
+      <label>Size <select id="preset"></select></label>
+      <label>Font <select id="font">
+        <option value="Arial, Helvetica, sans-serif">Arial / Helvetica</option>
+        <option value="'Times New Roman', Times, serif">Times New Roman</option>
+      </select></label>
+      <label>Error bars <select id="errorBars">
+        <option value="sd">Mean ± SD</option>
+        <option value="sem">Mean ± SEM</option>
+        <option value="none">None</option>
+      </select></label>
+      <label>Show <select id="pointsMode">
+        <option value="mean">Means</option>
+        <option value="reps">Every replicate</option>
+      </select></label>
+      <label>X axis label <input id="xLabel" value="Concentration (µM)"></label>
+      <label>Y axis label <input id="yLabel" value="Response (%)"></label>
+      <label>Concentration unit (for IC50 label) <input id="unit" value="µM"></label>
+      <label>Title (optional) <input id="title"></label>
+      <label>Y min <input id="yMin" inputmode="decimal" placeholder="auto"></label>
+      <label>Y max <input id="yMax" inputmode="decimal" placeholder="auto"></label>
+      <label class="check"><input type="checkbox" id="showIC50" checked> Mark IC50 / EC50</label>
+    </div>
+    <div id="figure" class="figure" aria-label="Dose-response figure preview"></div>
+    <div class="row">
+      <button type="button" id="dlSvg">Download SVG (vector)</button>
+      <button type="button" id="dlPng" class="secondary">Download PNG (300 dpi)</button>
+      <button type="button" id="dlPng600" class="secondary">PNG (600 dpi)</button>
+    </div>
+  </section>
+
+  <section class="about" aria-labelledby="h-how">
+    <h2 id="h-how">What the Hill slope means in a dose-response fit</h2>
+    <p>The calculator fits your points by nonlinear least squares (Levenberg-Marquardt) to the four-parameter logistic (4PL) model:</p>
+    <p class="eq">Y = Bottom + (Top − Bottom) / (1 + 10<sup>(LogIC50 − X) × HillSlope</sup>)</p>
+    <p>X is log<sub>10</sub> of the concentration. The Hill slope sets how steep the middle of the curve is. Its 95% confidence interval
+    comes from the asymptotic standard error times the t value for n − k degrees of freedom.</p>
+    <h3>Sign: falling vs rising curves</h3>
+    <p>In this equation a curve that falls with dose (inhibitor, IC50) has a <strong>negative</strong> Hill slope, and a curve that rises
+    (agonist, EC50) has a <strong>positive</strong> one. The sign is the direction; the size is the steepness. Some tools report only the
+    magnitude, so compare absolute values.</p>
+    <h3>Steep or shallow</h3>
+    <ul>
+      <li><strong>|h| = 1</strong>: the standard curve. Going from 10% to 90% of the response takes about two log units (an 81-fold change in concentration).</li>
+      <li><strong>|h| &gt; 1</strong>: steeper. At |h| = 2 the same 10% to 90% span is about one log unit.</li>
+      <li><strong>|h| &lt; 1</strong>: shallower, spread over more than two log units. This can come from mixed populations, several binding sites or a poor assay window.</li>
+    </ul>
+    <p>The example data are made up for illustration (Hill slope near −2.2, IC50 near 0.3 µM); they are not real lab results. Fit it free,
+    then type −1 in "Fix Hill slope" and fit again: R² drops from about 0.999 to about 0.96, and you can see the fixed curve miss the points.</p>
+    <h3>Fix h = 1 or leave it free?</h3>
+    <p>Leave it free when you have several doses across the transition, roughly three or more between the two plateaus. Fix it when the data
+    are sparse or noisy and the free slope comes out implausible or with a very wide interval. Fixing a slope that does not match the data
+    biases the IC50, so look at the figure and R² either way. A slope that is extremely steep (|h| above 10) usually means the whole
+    transition fell between two tested doses; the calculator warns about that.</p>
+    <h3>A Hill slope is not automatically cooperativity</h3>
+    <p>The name comes from the Hill equation for ligand binding, but the Hill slope of a 4PL fit only describes the shape of the response you
+    measured. In a cell or functional assay it also reflects signal amplification, receptor reserve, assay artifacts and compound
+    aggregation. Read it as a binding Hill coefficient only for a simple direct-binding experiment.</p>
+    <h3>What it does not do (yet)</h3>
+    <p>Comparing the Hill slopes of several curves in one fit, 5-parameter asymmetric fits, and weighted fits. One curve at a time.
+    A zero-dose control cannot go on a log axis: remove that row, or use it to normalize your data.</p>
+    <h2>FAQ</h2>
+    <h3>What is the Hill slope in a dose-response curve?</h3>
+    <p>The steepness parameter of the 4PL model. Magnitude 1 is the standard curve; larger is steeper, smaller is shallower.</p>
+    <h3>Why is my Hill slope negative?</h3>
+    <p>Because your response falls as the dose rises. With this equation, inhibitor curves have negative slopes and agonist curves positive ones.</p>
+    <h3>Should I fix the Hill slope at 1?</h3>
+    <p>Only if the data cannot support a free slope. Use −1 for a falling curve and 1 for a rising one, and check the fit afterwards.</p>
+    <h3>Does a Hill slope above 1 mean cooperative binding?</h3>
+    <p>Not necessarily. In functional assays many other things change the slope. Treat it as a description of the curve.</p>
+    <h3>Is my data uploaded anywhere?</h3>
+    <p>No. The fit and the figure are computed in your browser. There is no account.</p>
+  </section>
+</main>
+
+<footer>
+  <p>By <a href="https://jarbaslabs.dev/">Jarbas Labs</a>. Free to use. Always check results that go into a paper.
+  Also: <a href="/">IC50 calculator online</a>, <a href="/ec50-calculator/">EC50 calculator online</a>, <a href="/4pl-calculator/">4PL calculator (ELISA standard curve)</a>.</p>
+  <p>Comparing tools? <a href="/graphpad-prism-alternative/">Free GraphPad Prism alternative online</a>: what this does and does not do.
+  Guide: <a href="/how-to-calculate-ic50-in-excel/">how to calculate IC50 in Excel</a>.</p>
+</footer>
+
+<script type="module" src="../app.js"></script>
+<!-- Cloudflare Web Analytics: replace TOKEN when the site is set up (no cookies).
+<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "TOKEN"}'></script>
+-->
+</body>
+</html>

@@ -10,6 +10,14 @@
 
 const LN10 = Math.LN10;
 export const PARAMS = ['bottom', 'top', 'logIC50', 'hill'];
+// Browser fit on the main thread: beyond this the page would freeze. Plates are 96/384/1536 wells.
+export const MAX_POINTS = 10000;
+
+function minMax(arr) {
+  let lo = Infinity, hi = -Infinity;
+  for (const v of arr) { if (v < lo) lo = v; if (v > hi) hi = v; }
+  return [lo, hi];
+}
 
 export function model(p, x) {
   const [B, T, L, h] = p;
@@ -118,6 +126,7 @@ export function tQuantile(p, df) {
 export function toPoints(doses, responses) {
   if (!Array.isArray(doses) || !Array.isArray(responses)) throw new Error('doses and responses must be arrays');
   if (doses.length !== responses.length) throw new Error('doses and responses must have the same number of rows');
+  if (doses.length > MAX_POINTS) throw new Error(`too many rows (max ${MAX_POINTS})`);
   const pts = [];
   doses.forEach((d, i) => {
     const dose = Number(d);
@@ -132,6 +141,7 @@ export function toPoints(doses, responses) {
       pts.push({ dose, x: Math.log10(dose), y });
     }
   });
+  if (pts.length > MAX_POINTS) throw new Error(`too many data points (max ${MAX_POINTS})`);
   return pts;
 }
 
@@ -184,7 +194,7 @@ function lm(p0, pts, free, maxIter = 500) {
       const ns = sse(np, pts);
       if (Number.isFinite(ns) && ns <= cur) {
         const rel = (cur - ns) / (cur || 1e-300);
-        const step = Math.max(...d.map(Math.abs));
+        let step = 0; for (const v of d) step = Math.max(step, Math.abs(v));
         p = np; cur = ns; lambda = Math.max(lambda / 10, 1e-12); improved = true;
         if (rel < 1e-14 || step < 1e-12 || cur < 1e-28) return { p, sse: cur, iterations: it + 1, converged: true };
         break;
@@ -199,7 +209,7 @@ function lm(p0, pts, free, maxIter = 500) {
 function initialGuesses(pts, fixed) {
   const sum = summarize(pts);
   const means = sum.map(s => s.mean);
-  const lo = Math.min(...means), hi = Math.max(...means);
+  const [lo, hi] = minMax(means);
   // Direction: least-squares slope of y on x.
   const mx = pts.reduce((a, q) => a + q.x, 0) / pts.length;
   const my = pts.reduce((a, q) => a + q.y, 0) / pts.length;
@@ -242,7 +252,8 @@ export function fit4pl(doses, responses, opts = {}) {
   const df = n - free.length;
   if (df < 1) throw new Error(`need more data points than fitted parameters (${n} points, ${free.length} parameters)`);
   const ys = pts.map(q => q.y);
-  if (Math.max(...ys) === Math.min(...ys)) throw new Error('all responses are identical: there is no curve to fit');
+  const [yLo, yHi] = minMax(ys);
+  if (yHi === yLo) throw new Error('all responses are identical: there is no curve to fit');
 
   let best = null;
   for (const g of initialGuesses(pts, fixed)) {
@@ -251,6 +262,9 @@ export function fit4pl(doses, responses, opts = {}) {
     if (!best || r.sse < best.sse) best = r;
   }
   const p = best.p;
+  // The model is symmetric: (B, T, L, h) and (T, B, L, -h) are the same curve. Keep Bottom = lower plateau and
+  // Top = upper plateau, so labels read the same for rising and falling curves (only when none of them is fixed).
+  if (p[1] < p[0] && !('bottom' in fixed) && !('top' in fixed) && !('hill' in fixed)) { [p[0], p[1]] = [p[1], p[0]]; p[3] = -p[3]; }
   const [bottom, top, logIC50, hill] = p;
 
   // Covariance of the free parameters.
@@ -279,7 +293,8 @@ export function fit4pl(doses, responses, opts = {}) {
   const warnings = [];
   if (!('hill' in fixed) && Math.abs(hill) > 10) warnings.push('The Hill slope is extremely steep: the whole transition falls between two tested doses, so the IC50 is only bracketed by them. Add doses in that range or fix the Hill slope.');
   if (!best.converged) warnings.push('The fit did not fully converge; check the data and the result.');
-  if (logIC50 < Math.min(...xs) || logIC50 > Math.max(...xs)) warnings.push('The IC50 lies outside the tested dose range; it is an extrapolation and its CI is unreliable.');
+  const [xLo, xHi] = minMax(xs);
+  if (logIC50 < xLo || logIC50 > xHi) warnings.push('The IC50 lies outside the tested dose range; it is an extrapolation and its CI is unreliable.');
   if (!inv || !Number.isFinite(se.logIC50)) warnings.push('The confidence interval could not be computed (the fit is ambiguous). Try fixing Top and/or Bottom.');
   else if (se.logIC50 > 1) warnings.push('The IC50 is poorly determined (wide CI). More doses around the midpoint, or fixing Top/Bottom, would help.');
 

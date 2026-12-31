@@ -41,15 +41,19 @@ export function renderSVG(fit, o = {}) {
 
   const sum = fit.summary;
   const xs = sum.map(s => s.x);
-  let xmin = Math.floor(Math.min(...xs) - 0.25), xmax = Math.ceil(Math.max(...xs) + 0.25);
+  let xLo = Infinity, xHi = -Infinity;
+  for (const x of xs) { if (x < xLo) xLo = x; if (x > xHi) xHi = x; }
+  let xmin = Math.floor(xLo - 0.25), xmax = Math.ceil(xHi + 0.25);
   if (xmax - xmin < 1) xmax = xmin + 1;
   const yvals = [];
   for (const s of sum) {
     const e = errorBars === 'sem' ? s.sem : errorBars === 'sd' ? s.sd : 0;
-    yvals.push(s.mean - e, s.mean + e, ...(o.showReplicates ? s.values : []));
+    yvals.push(s.mean - e, s.mean + e);
+    if (o.showReplicates) for (const v of s.values) yvals.push(v);
   }
   yvals.push(fit.bottom, fit.top);
-  let ymin = Math.min(...yvals), ymax = Math.max(...yvals);
+  let ymin = Infinity, ymax = -Infinity;
+  for (const v of yvals) { if (v < ymin) ymin = v; if (v > ymax) ymax = v; }
   if (o.yMin !== undefined && o.yMin !== '') ymin = Number(o.yMin);
   if (o.yMax !== undefined && o.yMax !== '') ymax = Number(o.yMax);
   const step = niceStep((ymax - ymin) || 1, 5);
