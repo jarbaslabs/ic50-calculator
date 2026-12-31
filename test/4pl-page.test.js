@@ -35,7 +35,7 @@ test('4PL page has SEO basics for "4pl calculator online" / ELISA standard curve
   assert.match(html, /<!-- Cloudflare Web Analytics: replace TOKEN[\s\S]*?-->/);
   assert.match(html, /src="\.\.\/4pl\.js"/);
   assert.match(html, /href="\.\.\/style\.css"/);
-  assert.ok(!/faisca|lucas/i.test(html + js), 'no personal names or domains');
+  assert.ok(!/\/Users\/|[\w.+-]+@(?!jarbaslabs\.dev)[\w-]+\.[a-z]{2,}/i.test(html + js), 'no local paths or outside e-mails');
 });
 
 test('4PL page does not claim features that do not exist', () => {

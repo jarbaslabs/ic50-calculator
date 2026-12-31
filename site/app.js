@@ -32,8 +32,20 @@ const EXAMPLE_EC50 = `Conc (µM)\tRep1\tRep2\tRep3
 10\t98.3\t96.9\t96.0
 30\t97.1\t98.3\t98.9`;
 
+// Example for /how-to-calculate-ic50-in-excel/: the same 8 made-up points as the guide's table, normalized to % of control
+// from the raw signals there (control 49000, background 2000) and rounded to 0.1. IC50 near 0.91 µM.
+const EXAMPLE_EXCEL = `Conc (µM)\tResponse (%)
+0.01\t99.3
+0.03\t97.7
+0.1\t91.7
+0.3\t77.1
+1\t48.3
+3\t20.0
+10\t6.2
+30\t2.5`;
+
 // Pages pick their example with <body data-example="ec50">; the root page uses the IC50 one.
-const EXAMPLES = { ic50: EXAMPLE, ec50: EXAMPLE_EC50 };
+const EXAMPLES = { ic50: EXAMPLE, ec50: EXAMPLE_EC50, excel: EXAMPLE_EXCEL };
 const pageExample = EXAMPLES[document.body.dataset.example] || EXAMPLE;
 
 for (const [k, p] of Object.entries(PRESETS)) {

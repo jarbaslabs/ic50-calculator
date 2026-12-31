@@ -27,7 +27,7 @@ test('EC50 page has SEO basics for "ec50 calculator online"', () => {
   assert.match(html, /<body data-example="ec50">/);
   assert.match(html, /href="\.\.\/style\.css"/);
   assert.match(html, /src="\.\.\/app\.js"/);
-  assert.ok(!/faisca|lucas/i.test(html), 'no personal names or domains');
+  assert.ok(!/\/Users\/|[\w.+-]+@(?!jarbaslabs\.dev)[\w-]+\.[a-z]{2,}/i.test(html), 'no local paths or outside e-mails');
 });
 
 test('EC50 page does not claim features the engine lacks', () => {

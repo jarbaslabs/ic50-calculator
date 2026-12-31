@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Free GraphPad Prism Alternative Online | IC50 Fit</title>
+<meta name="description" content="A free GraphPad Prism alternative online for dose-response: 4PL fit, IC50 with 95% CI, 300 dpi figure and methods text. Honest list of what it lacks.">
+<link rel="canonical" href="https://ic50.jarbaslabs.dev/graphpad-prism-alternative/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Free GraphPad Prism alternative online for IC50 curves">
+<meta property="og:description" content="Fit one dose-response curve, get the IC50 with 95% CI and a journal-ready figure. Free, no signup, data stays in your browser. What it does and does not do vs Prism.">
+<meta property="og:url" content="https://ic50.jarbaslabs.dev/graphpad-prism-alternative/">
+<meta name="theme-color" content="#1d3557">
+<link rel="stylesheet" href="../style.css">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebApplication",
+      "name": "IC50 Calculator by Jarbas Labs",
+      "url": "https://ic50.jarbaslabs.dev/graphpad-prism-alternative/",
+      "applicationCategory": "ScientificApplication",
+      "operatingSystem": "Any (web browser)",
+      "description": "Free online dose-response tool: four-parameter logistic (4PL) fit with the 95% confidence interval of the IC50 or EC50, Hill slope, R², journal-sized SVG and 300 dpi PNG figures and a methods paragraph. No signup; data never leaves the browser.",
+      "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+      "publisher": { "@type": "Organization", "name": "Jarbas Labs", "url": "https://jarbaslabs.dev/" }
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        { "@type": "Question", "name": "Is it free?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. There is no account, no trial and no limit on how many curves you fit, one at a time." } },
+        { "@type": "Question", "name": "Does my data leave the browser?", "acceptedAnswer": { "@type": "Answer", "text": "No. The fit and the figure are computed in your browser. Your data is never sent to a server." } },
+        { "@type": "Question", "name": "Can I cite it in a paper?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. After a fit, use Copy methods text: it gives a short methods paragraph with the model, the fitting method, how the 95% confidence interval was computed and the page address. Always check results that go into a paper." } },
+        { "@type": "Question", "name": "How is it different from GraphPad Prism?", "acceptedAnswer": { "@type": "Answer", "text": "This page does one job: fit one dose-response curve with the four-parameter logistic model and make its figure. Prism is a full statistics and graphing program: several curves per graph, weighted fits, other statistical tests and saved projects. If you need those, Prism or R and Python are the better choice." } }
+      ]
+    }
+  ]
+}
+</script>
+</head>
+<body>
+<a class="skip" href="#tool">Skip to the calculator</a>
+<header>
+  <p class="brand"><a href="https://jarbaslabs.dev/">Jarbas Labs</a></p>
+  <h1>Free GraphPad Prism Alternative Online</h1>
+  <p class="lede">Need one IC50 and a figure, without a license? Paste your dose-response data below and get the IC50 (or EC50)
+  with its 95% confidence interval, the Hill slope and a journal-ready figure. Free, no account, and your data never leaves this page.
+  Below the calculator: an honest list of what it does and does not do compared with Prism.</p>
+</header>
+
+<main id="tool">
+  <section class="panel" aria-labelledby="h-data">
+    <h2 id="h-data">1. Your data</h2>
+    <p class="hint">First column: concentration (not log). Next columns: one per replicate. Copy straight from Excel; a header row is optional; empty cells are fine.</p>
+    <label for="data" class="sr">Dose-response data</label>
+    <textarea id="data" rows="11" spellcheck="false" placeholder="Conc&#9;Rep1&#9;Rep2&#9;Rep3&#10;0.001&#9;99&#9;101&#9;97&#10;0.01&#9;95&#9;98&#9;96&#10;..."></textarea>
+    <div class="row">
+      <button type="button" id="example" class="secondary">Load example data</button>
+      <button type="button" id="fit">Fit curve</button>
+    </div>
+    <details>
+      <summary>Fit options</summary>
+      <div class="grid">
+        <label>Fix Top <input id="fixTop" inputmode="decimal" placeholder="free (e.g. 100)"></label>
+        <label>Fix Bottom <input id="fixBottom" inputmode="decimal" placeholder="free (e.g. 0)"></label>
+        <label>Fix Hill slope <input id="fixHill" inputmode="decimal" placeholder="free (e.g. -1)"></label>
+      </div>
+      <p class="hint">Fix Top and Bottom at 100 and 0 when your data are normalized and the plateaus are not reached.</p>
+    </details>
+    <p id="error" class="error" role="alert" hidden></p>
+  </section>
+
+  <section class="panel" id="out" aria-labelledby="h-res" hidden>
+    <h2 id="h-res">2. Results</h2>
+    <ul id="warnings" class="warnings"></ul>
+    <table id="results"><caption class="sr">Fitted parameters</caption><tbody></tbody></table>
+    <div class="row">
+      <button type="button" id="copyTable" class="secondary">Copy table (for Excel)</button>
+      <button type="button" id="copyMethods" class="secondary">Copy methods text</button>
+      <span id="copied" class="hint" aria-live="polite"></span>
+    </div>
+    <p id="methods" class="methods"></p>
+  </section>
+
+  <section class="panel" id="figpanel" aria-labelledby="h-fig" hidden>
+    <h2 id="h-fig">3. Figure</h2>
+    <div class="grid">
+      <label>Size <select id="preset"></select></label>
+      <label>Font <select id="font">
+        <option value="Arial, Helvetica, sans-serif">Arial / Helvetica</option>
+        <option value="'Times New Roman', Times, serif">Times New Roman</option>
+      </select></label>
+      <label>Error bars <select id="errorBars">
+        <option value="sd">Mean ± SD</option>
+        <option value="sem">Mean ± SEM</option>
+        <option value="none">None</option>
+      </select></label>
+      <label>Show <select id="pointsMode">
+        <option value="mean">Means</option>
+        <option value="reps">Every replicate</option>
+      </select></label>
+      <label>X axis label <input id="xLabel" value="Concentration (µM)"></label>
+      <label>Y axis label <input id="yLabel" value="Response (%)"></label>
+      <label>Concentration unit (for IC50 label) <input id="unit" value="µM"></label>
+      <label>Title (optional) <input id="title"></label>
+      <label>Y min <input id="yMin" inputmode="decimal" placeholder="auto"></label>
+      <label>Y max <input id="yMax" inputmode="decimal" placeholder="auto"></label>
+      <label class="check"><input type="checkbox" id="showIC50" checked> Mark IC50</label>
+    </div>
+    <div id="figure" class="figure" aria-label="Dose-response figure preview"></div>
+    <div class="row">
+      <button type="button" id="dlSvg">Download SVG (vector)</button>
+      <button type="button" id="dlPng" class="secondary">Download PNG (300 dpi)</button>
+      <button type="button" id="dlPng600" class="secondary">PNG (600 dpi)</button>
+    </div>
+  </section>
+
+  <section class="about" aria-labelledby="h-vs">
+    <h2 id="h-vs">What this page does, and what it does not, compared with Prism</h2>
+    <table id="compare">
+      <caption class="sr">Features of this free calculator compared with GraphPad Prism</caption>
+      <thead><tr><th scope="col">Task</th><th scope="col">This page</th><th scope="col">GraphPad Prism</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">4PL (variable slope) fit with the 95% CI of the IC50</th><td>Yes</td><td>Yes</td></tr>
+        <tr><th scope="row">EC50 for rising (agonist) curves</th><td>Yes (<a href="/ec50-calculator/">EC50 calculator</a>)</td><td>Yes</td></tr>
+        <tr><th scope="row">ELISA standard curve with back-calculated samples</th><td>Yes (<a href="/4pl-calculator/">4PL calculator</a>)</td><td>Yes</td></tr>
+        <tr><th scope="row">Figure as 300 dpi PNG and vector SVG, 85 / 120 / 180 mm widths</th><td>Yes</td><td>Yes</td></tr>
+        <tr><th scope="row">Methods paragraph to paste into a paper</th><td>Yes</td><td>Not checked</td></tr>
+        <tr><th scope="row">Several curves on one graph</th><td>No</td><td>Yes</td></tr>
+        <tr><th scope="row">TIFF files</th><td>No (PNG and SVG only)</td><td>Yes</td></tr>
+        <tr><th scope="row">Weighted fits (1/Y²)</th><td>No</td><td>Yes</td></tr>
+        <tr><th scope="row">EC10 to EC90 and other ECanything values</th><td>No (EC50 / IC50 only)</td><td>Yes</td></tr>
+        <tr><th scope="row">ANOVA, t tests and other statistics</th><td>No</td><td>Yes</td></tr>
+        <tr><th scope="row">Saved projects</th><td>No (nothing is stored)</td><td>Yes</td></tr>
+        <tr><th scope="row">Price</th><td>Free</td><td>Paid license (see below)</td></tr>
+      </tbody>
+    </table>
+    <p>A personal GraphPad Prism Standard subscription costs US$265 per year, or US$50 per month (group, Pro and perpetual licenses cost more),
+    as listed on graphpad.com on Dec 30, 2026 (<a href="https://www.graphpad.com/how-to-buy/" rel="nofollow noopener">graphpad.com/how-to-buy</a>).
+    Check that page for current prices.</p>
+
+    <h2>Other free options</h2>
+    <ul>
+      <li><strong>R, package drc</strong>: free and very complete for dose-response models, if you write R code.</li>
+      <li><strong>Python, scipy.optimize.curve_fit</strong>: free; you write the 4PL function and the plot yourself.</li>
+      <li><strong>AAT Bioquest IC50 calculator</strong>: free online tool that can plot up to three data sets on one graph.</li>
+    </ul>
+    <p>This page sits in between: no code to write, one curve at a time, a figure sized for journals.</p>
+
+    <h2>How the fit works</h2>
+    <p>Nonlinear least squares (Levenberg-Marquardt) on the four-parameter logistic model:</p>
+    <p class="eq">Y = Bottom + (Top − Bottom) / (1 + 10<sup>(LogIC50 − X) × HillSlope</sup>)</p>
+    <p>X is log<sub>10</sub> of the concentration and every replicate counts as its own point. The 95% confidence interval comes from
+    the standard error of LogIC50 times the t value for n − k degrees of freedom, converted back to concentration.</p>
+
+    <h2>FAQ</h2>
+    <h3>Is it free?</h3>
+    <p>Yes. No account, no trial, no limit on how many curves you fit, one at a time.</p>
+    <h3>Does my data leave the browser?</h3>
+    <p>No. The fit and the figure are computed in your browser. Your data is never sent to a server.</p>
+    <h3>Can I cite it in a paper?</h3>
+    <p>Yes. After a fit, use <em>Copy methods text</em>: a short paragraph with the model, the fitting method, how the confidence
+    interval was computed and the page address. Always check results that go into a paper.</p>
+    <h3>How is it different from GraphPad Prism?</h3>
+    <p>This page does one job: one dose-response curve and its figure. Prism is a full statistics and graphing program. If you need
+    several curves per graph, weighted fits or other tests, Prism, R or Python are the better choice.</p>
+
+    <p class="hint">GraphPad Prism is a trademark of GraphPad Software / Dotmatics. Not affiliated.</p>
+  </section>
+</main>
+
+<footer>
+  <p>By <a href="https://jarbaslabs.dev/">Jarbas Labs</a>. Free to use. Always check results that go into a paper.
+  Also: <a href="/">IC50 calculator online</a>, <a href="/ec50-calculator/">EC50 calculator online</a>, <a href="/4pl-calculator/">4PL calculator (ELISA standard curve)</a>, <a href="/how-to-calculate-ic50-in-excel/">How to calculate IC50 in Excel</a>.</p>
+</footer>
+
+<script type="module" src="../app.js"></script>
+<!-- Cloudflare Web Analytics: replace TOKEN when the site is set up (no cookies).
+<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "TOKEN"}'></script>
+-->
+</body>
+</html>

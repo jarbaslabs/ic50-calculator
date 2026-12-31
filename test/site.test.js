@@ -15,7 +15,7 @@ test('page targets the channel keywords and has SEO basics', () => {
   assert.match(html, /"@type": "WebApplication"/);
   assert.match(html, /"@type": "FAQPage"/);
   assert.match(html, /Cloudflare Web Analytics/);
-  assert.ok(!/faisca|lucas/i.test(html + app), 'no personal names or domains');
+  assert.ok(!/\/Users\/|[\w.+-]+@(?!jarbaslabs\.dev)[\w-]+\.[a-z]{2,}/i.test(html + app), 'no local paths or outside e-mails');
   for (const id of [...app.matchAll(/\$\('([a-zA-Z0-9]+)'\)/g)].map(m => m[1])) assert.match(html, new RegExp(`id="${id}"`), `missing #${id}`);
 });
 
