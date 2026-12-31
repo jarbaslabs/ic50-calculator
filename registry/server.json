@@ -1,0 +1,9 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "dev.jarbaslabs.ic50/ic50-calculator",
+  "title": "IC50 Calculator (4PL)",
+  "description": "Fit a 4PL dose-response curve (IC50/EC50, 95% CI, Hill) and back-calculate ELISA samples.",
+  "version": "0.1.0",
+  "websiteUrl": "https://ic50.jarbaslabs.dev/",
+  "remotes": [{ "type": "streamable-http", "url": "https://ic50.jarbaslabs.dev/mcp" }]
+}

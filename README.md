@@ -12,6 +12,19 @@ journal-sized figure. Everything runs in your browser: no account, no upload, no
 - [How to calculate IC50 in Excel](https://ic50.jarbaslabs.dev/how-to-calculate-ic50-in-excel/) (log10, normalization, 4PL with Solver, limits)
 - [Hill slope calculator](https://ic50.jarbaslabs.dev/hill-slope/) (fit or fix the Hill coefficient, what its sign and size mean)
 
+## API and MCP server (for AI agents)
+Same engine, no key, no account (30 calls/min per IP; up to 400 points per fit, 2000 samples):
+- Remote MCP (Streamable HTTP, stateless): `https://ic50.jarbaslabs.dev/mcp`, tools `fit_dose_response` and
+  `interpolate_samples`. Listed in the official MCP Registry as `dev.jarbaslabs.ic50/ic50-calculator`.
+- REST: `POST /api/fit` and `POST /api/interpolate`, described in [openapi.json](https://ic50.jarbaslabs.dev/openapi.json);
+  summary for LLMs in [llms.txt](https://ic50.jarbaslabs.dev/llms.txt).
+
+    curl -s https://ic50.jarbaslabs.dev/api/fit -H 'Content-Type: application/json' \
+      -d '{"doses":[0.01,0.1,1,10,100,1000],"responses":[100,95,70,30,5,1]}'
+
+Code in `worker/` (Cloudflare Worker: routing, MCP, tools, OpenAPI, per-IP limiter as a Durable Object) and
+`registry/server.json`.
+
 ## What it does
 - 4PL fit (Levenberg-Marquardt) with Bottom, Top, LogIC50 and Hill slope, plus the 95% confidence interval of the IC50
   (asymptotic standard error of LogIC50 times the t quantile).
@@ -41,6 +54,8 @@ Node 24, no dependencies.
 - `src/pngdpi.js` writes DPI into exported PNGs
 - `src/inverse4pl.js` back-calculates unknown samples from a standard curve
 - `site/` the pages
+- `worker/` API and remote MCP server (Cloudflare Worker)
+- `registry/server.json` MCP Registry entry
 - `tools/make-favicon.js` regenerates the favicons
 
 Issues and corrections welcome. MIT licensed. By [Jarbas Labs](https://jarbaslabs.dev/).
