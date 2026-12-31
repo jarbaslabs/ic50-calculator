@@ -74,6 +74,8 @@ test('security: safeCell neutralises formula injection in copied sample labels',
   assert.equal(safeCell(0.5), 0.5);
   for (const v of [' =1+1', '\u00a0=1+1', '\u3000=1+1', '"=1+1', '\uff1d1+1', '\uff0b1', '\uff0d1', '\uff20SUM(A1)', '  \u00a0@x']) assert.equal(safeCell(v), "'" + v, JSON.stringify(v));
   assert.equal(safeCell(' S1'), ' S1');
+  for (const v of ['\u200e=1', '\u200f+1', '\u061c-1', '\u00ad@x', '\u180e=1', '\u2066=1']) assert.equal(safeCell(v), "'" + v, JSON.stringify(v));
+  assert.equal(safeCell('\u200eS1'), '\u200eS1');
   for (const v of ["\u2003=1", "\ufeff=1", "\u200b@x", "\u2060+1"]) assert.equal(safeCell(v), "'" + v, JSON.stringify(v));
   const t0 = Date.now(); safeCell('\u00a0'.repeat(400000) + 'x'); assert.ok(Date.now() - t0 < 200);
 });
