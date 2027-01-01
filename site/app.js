@@ -2,6 +2,10 @@ import { fit4pl } from './lib/fit4pl.js';
 import { parseTable } from './lib/parse.js';
 import { renderSVG, resultsTable, methodsText, PRESETS } from './lib/plot.js';
 import { setPngDpi } from './lib/pngdpi.js';
+import { toJa } from './lib/messages-ja.js';
+
+// /ja/ shows errors and warnings in Japanese; the English pages are unchanged.
+const tr = document.documentElement.lang === 'ja' ? toJa : m => m;
 
 const $ = id => document.getElementById(id);
 let lastFit = null;
@@ -89,19 +93,17 @@ function run() {
   showError('');
   try {
     const t = parseTable($('data').value);
-    if (t.header && t.header[0]) {
-      const m = t.header[0].match(/\(([^()]+)\)/);
-      if (m) { $('unit').value = m[1]; $('xLabel').value = t.header[0]; }
-    }
+    if (t.unit) { $('unit').value = t.unit; $('xLabel').value = t.header[0]; }
     // Zero-dose controls cannot sit on a log axis: leave them out of the fit and say so (as the 4PL page does).
     const keep = t.doses.map(d => d !== 0); // only zeros: a negative dose still errors in fit4pl
     const zeros = keep.filter(k => !k).length;
     lastFit = fit4pl(t.doses.filter((_, i) => keep[i]), t.responses.filter((_, i) => keep[i]), { fixTop: $('fixTop').value.trim(), fixBottom: $('fixBottom').value.trim(), fixHill: $('fixHill').value.trim() });
     lastFit.label = pageLabel;
+    lastFit.warnings.unshift(...t.warnings);
     if (zeros) lastFit.warnings.push(`${zeros} zero-dose row${zeros > 1 ? 's' : ''} left out of the fit (no place on a log axis); use ${zeros > 1 ? 'them' : 'it'} to normalize instead.`);
   } catch (e) {
     lastFit = null; $('out').hidden = true; $('figpanel').hidden = true;
-    showError(e.message); return;
+    showError(tr(e.message)); return;
   }
   const rows = resultsTable(lastFit, $('unit').value.trim());
   const tb = $('results').tBodies[0]; tb.innerHTML = '';
@@ -111,15 +113,15 @@ function run() {
     tb.append(tr);
   });
   $('warnings').innerHTML = '';
-  for (const w of lastFit.warnings) { const li = document.createElement('li'); li.textContent = w; $('warnings').append(li); }
+  for (const w of lastFit.warnings) { const li = document.createElement('li'); li.textContent = tr(w); $('warnings').append(li); }
   $('methods').textContent = methodsText(lastFit);
   $('out').hidden = false; $('figpanel').hidden = false;
   drawFigure();
 }
 
 async function copy(text) {
-  try { await navigator.clipboard.writeText(text); $('copied').textContent = 'Copied.'; }
-  catch { $('copied').textContent = 'Copy failed: select the text and copy it by hand.'; }
+  try { await navigator.clipboard.writeText(text); $('copied').textContent = tr('Copied.'); }
+  catch { $('copied').textContent = tr('Copy failed: select the text and copy it by hand.'); }
   setTimeout(() => { $('copied').textContent = ''; }, 2500);
 }
 

@@ -51,11 +51,12 @@ function fitCurve() {
   lastFit = null;
   try {
     const t = parseTable($('data').value);
-    if (t.header && t.header[0]) { const m = t.header[0].match(/\(([^()]+)\)/); if (m) $('unit').value = m[1]; }
+    if (t.unit) $('unit').value = t.unit;
     // Blank / zero standards cannot sit on a log axis: leave them out of the fit and say so.
     const keep = t.doses.map(d => d > 0);
     const blanks = t.responses.filter((_, i) => !keep[i]).flat().filter(Number.isFinite);
     lastFit = fit4pl(t.doses.filter((_, i) => keep[i]), t.responses.filter((_, i) => keep[i]));
+    lastFit.warnings.unshift(...t.warnings);
     lastFit.blankMean = blanks.length ? blanks.reduce((a, b) => a + b, 0) / blanks.length : null;
     // Replicate %CV per standard (blank included), shown under the parameters; over CV_LIMIT is flagged.
     lastFit.stdCV = t.doses.map((d, i) => ({ dose: d, cv: replicateCV(t.responses[i]) })).filter(s => Number.isFinite(s.cv));

@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { parseSamples } from '../src/inverse4pl.js';
+import { parseTable } from '../src/parse.js';
 
 // Security review 2026-12-30: long digit runs / long "((((" headers made two regexes quadratic (40k chars = ~3 s).
 test('parseSamples: a 200k-digit junk cell is linear', () => {
@@ -13,10 +14,9 @@ test('parseSamples: a 200k-digit junk cell is linear', () => {
 });
 
 test('header unit regex in the pages is linear and still reads the unit', () => {
-  for (const f of ['../site/app.js', '../site/4pl.js']) {
-    const src = readFileSync(new URL(f, import.meta.url), 'utf8');
-    assert.ok(src.includes('match(/\\(([^()]+)\\)/)'), f);
-  }
+  // since 2027-01-01 both pages take the unit from parseTable (src/parse.js headerUnit), which uses this regex
+  const src = readFileSync(new URL('../src/parse.js', import.meta.url), 'utf8');
+  assert.ok(src.includes('match(/\\(([^()]+)\\)/)'));
   const re = /\(([^()]+)\)/;
   assert.equal('Conc (µM)'.match(re)[1], 'µM');
   const t = performance.now(); '('.repeat(200000).match(re); 'a('.repeat(100000).match(re);
@@ -35,4 +35,18 @@ test('parseTable: huge junk cells are linear and the echoed cell is short', asyn
   parseTable(Array.from({ length: 10000 }, (_, i) => `${i},5\t1.000,5\t2,5`).join('\n'));
   assert.ok(performance.now() - t < 1000, 'took too long');
   assert.throws(() => parseTable('1\tabc'), /not a number: "abc"/);
+  // 2027-01-01 additions: header unit (fullwidth/bracket/slash), trailing %, quoted cells
+  const t2 = performance.now();
+  parseTable('Conc ' + 'a/('.repeat(100000) + ' nM\tR\n1\t2');
+  assert.throws(() => parseTable('1\t1' + ' '.repeat(200000) + 'x%'));
+  assert.throws(() => parseTable('C,R\n1.5,"' + '""'.repeat(100000) + 'x"'), e => e.message.length < 200);
+  assert.ok(performance.now() - t2 < 1000, 'took too long');
+});
+
+test('summary-column header regex stays linear on long runs of spaces (segurança 01/01 06:56)', () => {
+  for (const name of ['n', 'sd', 'std dev', '% cv']) {
+    const t0 = Date.now();
+    parseTable('Conc\t' + name + ' '.repeat(200000) + 'x\tR\n1\t2\t3\n2\t3\t4');
+    assert.ok(Date.now() - t0 < 200, `${name}: ${Date.now() - t0} ms`);
+  }
 });

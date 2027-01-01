@@ -12,6 +12,7 @@ journal-sized figure. Everything runs in your browser: no account, no upload, no
 - [Free GraphPad Prism alternative](https://ic50.jarbaslabs.dev/graphpad-prism-alternative/) (what it does and does not do vs Prism)
 - [How to calculate IC50 in Excel](https://ic50.jarbaslabs.dev/how-to-calculate-ic50-in-excel/) (log10, normalization, 4PL with Solver, limits)
 - [Hill slope calculator](https://ic50.jarbaslabs.dev/hill-slope/) (fit or fix the Hill coefficient, what its sign and size mean)
+- [IC50 計算サイト (Japanese)](https://ic50.jarbaslabs.dev/ja/) (same calculator, errors and warnings in Japanese)
 
 ## API and MCP server (for AI agents)
 Same engine, no key, no account (30 calls/min per IP; up to 400 points per fit, 2000 samples):
@@ -54,6 +55,7 @@ Node 24, no dependencies.
 - `src/plot.js` SVG figure, results table, methods text
 - `src/pngdpi.js` writes DPI into exported PNGs
 - `src/inverse4pl.js` back-calculates unknown samples from a standard curve
+- `src/messages-ja.js` Japanese error and warning messages, picked by the page `<html lang>`
 - `site/` the pages
 - `worker/` API and remote MCP server (Cloudflare Worker)
 - `registry/server.json` MCP Registry entry

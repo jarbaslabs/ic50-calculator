@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IC50 計算サイト（無料・登録不要）| 4PL 用量反応曲線と論文用グラフ</title>
+<meta name="description" content="IC50 をブラウザだけで計算できる無料サイト。Excel のデータを貼り付けるだけで、4PL フィッティングによる IC50・95% 信頼区間・ヒル係数・R² と、論文用の SVG / 300 dpi PNG グラフが得られます。登録不要、データは送信されません。">
+<link rel="canonical" href="https://ic50.jarbaslabs.dev/ja/">
+<link rel="alternate" hreflang="ja" href="https://ic50.jarbaslabs.dev/ja/">
+<link rel="alternate" hreflang="en" href="https://ic50.jarbaslabs.dev/">
+<link rel="alternate" hreflang="x-default" href="https://ic50.jarbaslabs.dev/">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="ja_JP">
+<meta property="og:title" content="IC50 計算サイト（無料・登録不要）：4PL フィッティング、95% 信頼区間、論文用グラフ">
+<meta property="og:description" content="データを貼り付けるだけで IC50 と信頼区間、論文用の用量反応曲線グラフ。無料・登録不要、データはブラウザの外に出ません。">
+<meta property="og:url" content="https://ic50.jarbaslabs.dev/ja/">
+<meta name="theme-color" content="#1d3557">
+<link rel="stylesheet" href="../style.css">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebApplication",
+      "name": "IC50 計算サイト（Jarbas Labs）",
+      "url": "https://ic50.jarbaslabs.dev/ja/",
+      "inLanguage": "ja",
+      "applicationCategory": "ScientificApplication",
+      "operatingSystem": "Any (web browser)",
+      "description": "無料のオンライン IC50 / EC50 計算ツール。4 パラメータロジスティック（4PL）による用量反応曲線フィット、IC50 の 95% 信頼区間、論文のカラム幅に合わせた SVG と 300 dpi PNG のグラフ。登録不要、データはブラウザから送信されません。",
+      "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+      "publisher": { "@type": "Organization", "name": "Jarbas Labs", "url": "https://jarbaslabs.dev/" }
+    },
+    {
+      "@type": "FAQPage",
+      "inLanguage": "ja",
+      "mainEntity": [
+        { "@type": "Question", "name": "IC50 はどのように計算されますか？", "acceptedAnswer": { "@type": "Answer", "text": "4 パラメータロジスティックモデル Y = Bottom + (Top - Bottom)/(1 + 10^((LogIC50 - X) × HillSlope)) に最小二乗法でフィットします。X は濃度の常用対数で、IC50 = 10^LogIC50 です。" } },
+        { "@type": "Question", "name": "95% 信頼区間はどう求めていますか？", "acceptedAnswer": { "@type": "Answer", "text": "LogIC50 の漸近標準誤差に残差自由度の t 値を掛け、濃度に戻しています。そのため濃度スケールでは IC50 に対して左右非対称になります。" } },
+        { "@type": "Question", "name": "データはどこかにアップロードされますか？", "acceptedAnswer": { "@type": "Answer", "text": "いいえ。計算とグラフ作成はすべてお使いのブラウザ内で行われ、データがサーバーに送信されることはありません。" } },
+        { "@type": "Question", "name": "GraphPad Prism の代わりになりますか？", "acceptedAnswer": { "@type": "Answer", "text": "1 本の用量反応曲線であれば、同じ 4 パラメータ（可変傾き）モデルでフィットし、論文用のグラフを書き出せます。複数曲線の比較や ANOVA など、Prism のすべての機能があるわけではありません。" } }
+      ]
+    }
+  ]
+}
+</script>
+</head>
+<body>
+<a class="skip" href="#tool">計算ツールへ移動</a>
+<header>
+  <p class="brand"><a class="mark" href="/ja/"><img src="/favicon.svg" alt="" width="24" height="24">IC50 Calculator</a><span class="by">by <a href="https://jarbaslabs.dev/">Jarbas Labs</a></span></p>
+  <h1>IC50 計算サイト<span class="nw">（無料・登録不要）</span></h1>
+  <p class="lede">用量反応データを貼り付けるだけで、IC50（または EC50）と 95% 信頼区間、論文用のグラフが得られます。1 本のカーブなら GraphPad Prism を使わずに IC50 を計算できます。アカウント不要、データはこのページの外に出ません。</p>
+  <ul class="trust" aria-label="この計算ツールについて">
+    <li>R の <code>drc</code> パッケージと結果を照合済み</li>
+    <li>ブラウザ内で計算、データは送信されません</li>
+    <li>登録不要</li>
+    <li><a href="https://github.com/jarbaslabs/ic50-calculator">オープンソース（MIT）</a></li>
+  </ul>
+</header>
+
+<main id="tool">
+  <section class="panel" aria-labelledby="h-data">
+    <h2 id="h-data">1. データ</h2>
+    <p class="hint">1 列目：濃度（対数変換前の値）。2 列目以降：阻害率または生存率（%）、n ごとに 1 列。Excel からそのままコピーできます。見出し行はあってもなくても構いません。空のセルも可。</p>
+    <label for="data" class="sr">用量反応データ</label>
+    <textarea id="data" rows="11" spellcheck="false" placeholder="Conc&#9;Rep1&#9;Rep2&#9;Rep3&#10;0.001&#9;99&#9;101&#9;97&#10;0.01&#9;95&#9;98&#9;96&#10;..."></textarea>
+    <div class="row">
+      <button type="button" id="example" class="secondary">サンプルで試す</button>
+      <button type="button" id="fit">計算する</button>
+    </div>
+    <details>
+      <summary>フィットのオプション</summary>
+      <div class="grid">
+        <label>Top を固定 <input id="fixTop" inputmode="decimal" placeholder="自由（例：100）"></label>
+        <label>Bottom を固定 <input id="fixBottom" inputmode="decimal" placeholder="自由（例：0）"></label>
+        <label>ヒル係数（Hill slope）を固定 <input id="fixHill" inputmode="decimal" placeholder="自由（例：-1）"></label>
+      </div>
+      <p class="hint">データが正規化済みで、上下のプラトーに達していない場合は、Top を 100、Bottom を 0 に固定してください。</p>
+    </details>
+    <p id="error" class="error" role="alert" hidden></p>
+  </section>
+
+  <section class="panel" id="out" aria-labelledby="h-res" hidden>
+    <h2 id="h-res">2. 結果</h2>
+    <p class="hint">結果の表と方法の文章は英語で表示されます（論文にそのまま使えるように）。</p>
+    <ul id="warnings" class="warnings"></ul>
+    <table id="results"><caption class="sr">フィットしたパラメータ</caption><tbody></tbody></table>
+    <div class="row">
+      <button type="button" id="copyTable" class="secondary">表をコピー（Excel 用）</button>
+      <button type="button" id="copyMethods" class="secondary">方法の文章をコピー</button>
+      <span id="copied" class="hint" aria-live="polite"></span>
+    </div>
+    <p id="methods" class="methods" lang="en"></p>
+  </section>
+
+  <section class="panel" id="figpanel" aria-labelledby="h-fig" hidden>
+    <h2 id="h-fig">3. グラフ</h2>
+    <div class="grid">
+      <label>サイズ <select id="preset"></select></label>
+      <label>フォント <select id="font">
+        <option value="Arial, Helvetica, sans-serif">Arial / Helvetica</option>
+        <option value="'Times New Roman', Times, serif">Times New Roman</option>
+      </select></label>
+      <label>エラーバー <select id="errorBars">
+        <option value="sd">平均 ± SD</option>
+        <option value="sem">平均 ± SEM</option>
+        <option value="none">なし</option>
+      </select></label>
+      <label>表示 <select id="pointsMode">
+        <option value="mean">平均値</option>
+        <option value="reps">すべての反復</option>
+      </select></label>
+      <label>X 軸ラベル <input id="xLabel" value="Concentration (µM)"></label>
+      <label>Y 軸ラベル（例：阻害率 (%)、生存率 (%)） <input id="yLabel" value="Response (%)"></label>
+      <label>濃度の単位（IC50 ラベル用） <input id="unit" value="µM"></label>
+      <label>タイトル（任意） <input id="title"></label>
+      <label>Y 最小値 <input id="yMin" inputmode="decimal" placeholder="自動"></label>
+      <label>Y 最大値 <input id="yMax" inputmode="decimal" placeholder="自動"></label>
+      <label class="check"><input type="checkbox" id="showIC50" checked> IC50 を表示</label>
+    </div>
+    <div id="figure" class="figure" aria-label="用量反応曲線グラフのプレビュー"></div>
+    <div class="row">
+      <button type="button" id="dlSvg">SVG をダウンロード（ベクター）</button>
+      <button type="button" id="dlPng" class="secondary">PNG をダウンロード（300 dpi）</button>
+      <button type="button" id="dlPng600" class="secondary">PNG（600 dpi）</button>
+    </div>
+  </section>
+
+  <section class="about" aria-labelledby="h-steps">
+    <h2 id="h-steps">IC50 の計算方法（3 ステップ）</h2>
+    <ol>
+      <li><strong>貼り付け</strong>：Excel で濃度の列と反復の列を選んでコピーし、上の欄に貼り付けます。貼り付けると自動でフィットします。</li>
+      <li><strong>確認</strong>：IC50、95% 信頼区間、ヒル係数、Top / Bottom、R² を確認します。プラトーに達していない場合は注意メッセージが出ます。</li>
+      <li><strong>書き出し</strong>：グラフのサイズ（1 カラム幅 85 mm など）を選び、SVG または 300 dpi の PNG をダウンロードします。表と方法の文章もコピーできます。</li>
+    </ol>
+
+    <h2 id="h-how">このサイトでできること・できないこと</h2>
+    <h3>できること</h3>
+    <ul>
+      <li>1 本の用量反応曲線を 4 パラメータロジスティック（4PL、可変傾き）でフィット</li>
+      <li>IC50（または EC50）と 95% 信頼区間、ヒル係数、Top、Bottom、R²</li>
+      <li>Top、Bottom、ヒル係数の固定</li>
+      <li>論文のカラム幅に合わせたグラフ：SVG（ベクター）、PNG 300 dpi / 600 dpi</li>
+    </ul>
+    <h3>できないこと</h3>
+    <ul>
+      <li>複数の曲線の同時フィットや比較（パラメータ共有、F 検定）</li>
+      <li>5 パラメータ（非対称）モデル、重み付け回帰</li>
+      <li>TIFF 形式の書き出し、ANOVA や有意差の星印</li>
+      <li>濃度 0 のコントロールは対数軸に置けないため、フィットから自動で除外されます（正規化に使ってください）</li>
+    </ul>
+
+    <h2 id="h-model">計算式と方法</h2>
+    <p>データは非線形最小二乗法（Levenberg-Marquardt 法）で、GraphPad Prism の「log(inhibitor) vs. response, variable slope」と同じ 4 パラメータロジスティック式にフィットされます。</p>
+    <p class="eq">Y = Bottom + (Top − Bottom) / (1 + 10<sup>(LogIC50 − X) × HillSlope</sup>)</p>
+    <p>X は濃度の常用対数です。反復はそれぞれ 1 点として扱います。95% 信頼区間は、共分散行列から求めた LogIC50 の標準誤差に自由度 n − k の t 値を掛けて濃度に戻したもので、IC50 に対して左右非対称になります。これは一般的な漸近的信頼区間で、区間が非常に広い場合はプロファイル尤度による区間と異なることがあります。</p>
+    <p>論文の方法の項には、「方法の文章をコピー」ボタンで英語の記述をコピーして使えます。</p>
+
+    <h2>よくある質問</h2>
+    <h3>データはアップロードされますか？</h3>
+    <p>いいえ。フィットとグラフはお使いのブラウザ内で計算され、データがサーバーに送信されることはありません。アカウントもありません。</p>
+    <h3>GraphPad Prism の代わりになりますか？</h3>
+    <p>1 本の用量反応曲線とそのグラフであれば使えます。Prism ほど多機能ではありませんが、このサイトは IC50 の計算という一つの仕事を、無料ですばやく行います。</p>
+    <h3>グラフのサイズは？</h3>
+    <p>一般的な論文のカラム幅：1 カラム（85 mm）、1.5 カラム（120 mm）、2 カラム（180 mm）と、スライド用サイズです。正確な幅とフォントの規定は投稿先の投稿規定で確認してください。SVG はベクターなので、Illustrator や Inkscape で編集できます。</p>
+    <h3>EC50 も計算できますか？</h3>
+    <p>はい。反応が濃度とともに上がる曲線では、同じ式で EC50 が求まります。英語版の <a href="/ec50-calculator/" hreflang="en">EC50 calculator</a> もあります。</p>
+  </section>
+</main>
+
+<footer>
+  <p>提供：<a href="https://jarbaslabs.dev/">Jarbas Labs</a>。無料でお使いいただけます。論文に使う結果は必ずご自身で確認してください。</p>
+  <p><a href="/" hreflang="en" lang="en">English</a> · <a href="/graphpad-prism-alternative/" hreflang="en">GraphPad Prism alternative</a> · <a href="/4pl-calculator/" hreflang="en">4PL calculator</a> · <a href="/elisa-standard-curve-calculator/" hreflang="en">ELISA standard curve</a></p>
+</footer>
+
+<script type="module" src="../app.js"></script>
+<!-- Cloudflare Web Analytics: replace TOKEN when the site is set up (no cookies).
+<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "TOKEN"}'></script>
+-->
+</body>
+</html>

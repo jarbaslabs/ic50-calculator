@@ -8,6 +8,7 @@ const site = new URL('../site/', import.meta.url);
 const read = p => readFileSync(new URL(p, site), 'utf8');
 const pages = ['index.html', 'ec50-calculator/index.html', '4pl-calculator/index.html', 'graphpad-prism-alternative/index.html',
   'hill-slope/index.html', 'how-to-calculate-ic50-in-excel/index.html', 'elisa-standard-curve-calculator/index.html'];
+const allPages = [...pages, 'ja/index.html'];
 const css = read('style.css');
 
 test('every page has the same header frame, one H1 and the trust line', () => {
@@ -25,7 +26,7 @@ test('every page has the same header frame, one H1 and the trust line', () => {
 test('every id the scripts query still exists on the pages that load them', () => {
   const ids = src => [...new Set([...src.matchAll(/\$\('([A-Za-z0-9]+)'\)/g)].map(m => m[1]))];
   const appIds = ids(read('app.js')), fplIds = ids(read('4pl.js'));
-  for (const p of pages) {
+  for (const p of allPages) {
     const h = read(p);
     const need = h.includes('4pl.js') ? fplIds : h.includes('app.js') ? appIds : [];
     for (const id of need) assert.match(h, new RegExp(`id="${id}"`), `${p} lost #${id}`);

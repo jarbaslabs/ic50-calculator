@@ -15,4 +15,5 @@
 - [Hill slope calculator](https://ic50.jarbaslabs.dev/hill-slope/)
 - [Free GraphPad Prism alternative online](https://ic50.jarbaslabs.dev/graphpad-prism-alternative/)
 - [How to calculate IC50 in Excel](https://ic50.jarbaslabs.dev/how-to-calculate-ic50-in-excel/)
+- [IC50 計算サイト (Japanese)](https://ic50.jarbaslabs.dev/ja/)
 - [Source code (MIT)](https://github.com/jarbaslabs/ic50-calculator)
