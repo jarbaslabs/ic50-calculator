@@ -136,7 +136,8 @@ export function renderSVG(fit, o = {}) {
 }
 
 export function resultsTable(fit, unit = '') {
-  const u = unit ? ` (${unit})` : '';
+  // The unit is typed by the user: a tab or line break in it would split the copied TSV and start a new cell there.
+  const u = unit ? ` (${String(unit).replace(/[\t\r\n]/g, ' ')})` : '';
   const ci = (a, b) => `${formatNumber(a)} to ${formatNumber(b)}`;
   const rows = [
     ['Parameter', 'Value', `${Math.round(fit.confidence * 100)}% CI`],

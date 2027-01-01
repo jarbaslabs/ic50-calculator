@@ -62,7 +62,10 @@ export function backCalculate(fit, samples, opts = {}) {
         ? 'Out of range: below the lowest standard (extrapolated, not reliable).'
         : 'Out of range: above the highest standard (extrapolated). Dilute the sample and run it again.';
     } else { status = 'ok'; note = 'Within the standard curve.'; }
-    return { label, signal, n: ys.length, conc: Number.isFinite(c) ? c * dil : NaN, status, note };
+    const conc = Number.isFinite(c) ? c * dil : NaN;
+    // A huge dilution factor can overflow the product: never report 'ok' (or extrapolated) without a value.
+    if ((status === 'ok' || status === 'extrapolated') && !Number.isFinite(conc)) { status = 'invalid'; note = 'Concentration overflows (dilution or curve parameters too large).'; }
+    return { label, signal, n: ys.length, conc, status, note };
   });
 }
 

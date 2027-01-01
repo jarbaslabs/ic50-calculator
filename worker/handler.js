@@ -28,6 +28,20 @@ export async function allowed(request, env) {
   } catch (e) { console.error('LIMITER failed open:', e && e.message); return true; }
 }
 
+// Usage counter (Workers Analytics Engine, dataset ic50_uso; same shape as license-as-of): door, call, outcome and the
+// User-Agent's first product token only. No IP, no body, no data: it separates real tool calls from directory probes
+// that only initialize/list. Never throws.
+const METHODS = ['initialize', 'tools/list', 'tools/call', 'ping'];
+export function uaToken(ua) { const t = String(ua || '').trim().split(/[\s/;(]/)[0].replace(/[^A-Za-z0-9._-]/g, '').slice(0, 32); return t || '(empty)'; }
+export function count(env, request, door, event, outcome) {
+  try {
+    if (!env || !env.USO || typeof env.USO.writeDataPoint !== 'function') return;
+    env.USO.writeDataPoint({ indexes: [door], blobs: [door, event, outcome, uaToken(request.headers.get('user-agent'))], doubles: [1] });
+  } catch {}
+}
+const mcpEvent = (m) => (m && typeof m === 'object' && typeof m.method === 'string' ? (METHODS.includes(m.method) ? m.method : m.method.startsWith('notifications/') ? 'notification' : 'other') : 'invalid');
+const mcpOutcome = (r) => (!r ? 'none' : r.error ? 'error' : r.result && r.result.isError ? 'tool-error' : 'ok');
+
 async function readJson(request) {
   const t = await readCapped(request, MAX_BODY);
   if (t === null) return { tooLarge: true };
@@ -40,28 +54,31 @@ async function mcpRoute(request, env) {
   if (request.method === 'DELETE') return empty(405, { ...cors, headers: { Allow: 'POST, OPTIONS' } });
   if (request.method !== 'POST') return json({ error: 'use POST' }, 405, { ...cors, headers: { Allow: 'POST, OPTIONS' } });
   const r = await readJson(request);
-  if (r.tooLarge) return json(rpcError(null, -32600, 'request too large (max 256 KB)'), 413, cors);
-  if (r.parseError) return json(rpcError(null, -32700, 'parse error' + r.hint), 400, cors);
+  if (r.tooLarge) { count(env, request, 'mcp', 'invalid', 'too-large'); return json(rpcError(null, -32600, 'request too large (max 256 KB)'), 413, cors); }
+  if (r.parseError) { count(env, request, 'mcp', 'invalid', 'parse-error'); return json(rpcError(null, -32700, 'parse error' + r.hint), 400, cors); }
   const msg = r.body;
+  if (Array.isArray(msg)) count(env, request, 'mcp', 'batch', 'error');
   if (Array.isArray(msg)) return json(rpcError(null, -32600, 'batch requests are not supported: send one JSON-RPC message per POST'), 400, cors);
   if (msg && typeof msg === 'object' && msg.method === 'tools/call' && msg.id !== undefined && !(await allowed(request, env))) {
     const id = typeof msg.id === 'string' || typeof msg.id === 'number' ? msg.id : null;
+    count(env, request, 'mcp', 'tools/call', 'limited');
     return json(rpcError(id, -32000, LIMITED), 429, { ...cors, headers: { 'Retry-After': '60' } });
   }
   const out = handleMessage(msg);
+  count(env, request, 'mcp', mcpEvent(msg), mcpOutcome(out));
   if (!out) return empty(202, cors);
   return json(out, out.error && out.error.code === -32600 ? 400 : 200, cors);
 }
 
-async function apiRoute(request, env, run) {
+async function apiRoute(request, env, run, event) {
   const cors = { cors: true };
   if (request.method !== 'POST') return json({ error: 'use POST with a JSON body; see /openapi.json' }, 405, { ...cors, headers: { Allow: 'POST, OPTIONS' } });
   const r = await readJson(request);
-  if (r.tooLarge) return json({ error: 'request too large (max 256 KB)' }, 413, cors);
-  if (r.parseError) return json({ error: 'invalid JSON body' + r.hint }, 400, cors);
-  if (!(await allowed(request, env))) return json({ error: LIMITED }, 429, { ...cors, headers: { 'Retry-After': '60' } });
-  try { return json(run(r.body), 200, cors); }
-  catch (e) { return e instanceof InputError ? json({ error: e.message }, 400, cors) : json({ error: 'internal error' }, 500, cors); }
+  if (r.tooLarge) { count(env, request, 'api', event, 'too-large'); return json({ error: 'request too large (max 256 KB)' }, 413, cors); }
+  if (r.parseError) { count(env, request, 'api', event, 'parse-error'); return json({ error: 'invalid JSON body' + r.hint }, 400, cors); }
+  if (!(await allowed(request, env))) { count(env, request, 'api', event, 'limited'); return json({ error: LIMITED }, 429, { ...cors, headers: { 'Retry-After': '60' } }); }
+  try { const out = run(r.body); count(env, request, 'api', event, 'ok'); return json(out, 200, cors); }
+  catch (e) { count(env, request, 'api', event, e instanceof InputError ? 'bad-input' : 'error'); return e instanceof InputError ? json({ error: e.message }, 400, cors) : json({ error: 'internal error' }, 500, cors); }
 }
 
 export async function handle(request, env) {
@@ -70,8 +87,8 @@ export async function handle(request, env) {
   try {
     if (isApi && request.method === 'OPTIONS') return empty(204, { cors: true });
     if (pathname === '/mcp') return await mcpRoute(request, env);
-    if (pathname === '/api/fit') return await apiRoute(request, env, fitDoseResponse);
-    if (pathname === '/api/interpolate') return await apiRoute(request, env, interpolateSamples);
+    if (pathname === '/api/fit') return await apiRoute(request, env, fitDoseResponse, 'fit');
+    if (pathname === '/api/interpolate') return await apiRoute(request, env, interpolateSamples, 'interpolate');
     if (pathname.startsWith('/api/')) return json({ error: 'not found: POST /api/fit or /api/interpolate' }, 404, { cors: true });
     if (pathname === '/openapi.json') return json(OPENAPI, 200, { headers: { 'Cache-Control': 'public, max-age=3600' } });
     if (pathname === '/.well-known/mcp-registry-auth') return text(REGISTRY_AUTH, 200, { headers: { 'Cache-Control': 'public, max-age=3600' } });

@@ -1,7 +1,7 @@
 // Security: the figure must never hang the tab. With huge Y values (1e20) y += step stopped changing y (infinite loop).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { fit4pl } from '../src/fit4pl.js';
 import { renderSVG } from '../src/plot.js';
 
@@ -18,4 +18,16 @@ test('static pages send anti-framing and nosniff headers', () => {
   assert.match(h, /X-Frame-Options: DENY/);
   assert.match(h, /frame-ancestors 'none'/);
   assert.match(h, /X-Content-Type-Options: nosniff/);
+});
+
+test('static pages: CSP script-src allows only our files and the Web Analytics beacon; no inline scripts to break', () => {
+  const h = readFileSync(new URL('../site/_headers', import.meta.url), 'utf8');
+  assert.match(h, /script-src 'self' https:\/\/static\.cloudflareinsights\.com;/);
+  assert.doesNotMatch(h, /unsafe-inline|unsafe-eval/);
+  const pages = ['index.html', ...readdirSync(new URL('../site/', import.meta.url), { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name + '/index.html')];
+  for (const p of pages) {
+    const html = readFileSync(new URL('../site/' + p, import.meta.url), 'utf8');
+    for (const tag of html.match(/<script\b[^>]*>/g) || []) assert.ok(/\bsrc=/.test(tag) || /type="application\/ld\+json"/.test(tag), p + ': inline script ' + tag);
+    assert.doesNotMatch(html, /\son[a-z]+\s*=|javascript:/i, p);
+  }
 });

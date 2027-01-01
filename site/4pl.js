@@ -129,7 +129,7 @@ function calc() {
   const ig = parsed.ignored || [];
   note.textContent = ig.length ? `${ig.length} line${ig.length > 1 ? 's' : ''} ignored (no number found): line${ig.length > 1 ? 's' : ''} ${ig.slice(0, 10).join(', ')}${ig.length > 10 ? ', ...' : ''}.` : '';
   note.hidden = !ig.length;
-  $('copySamples').onclick = () => copy([['Sample', 'Mean signal', `Concentration${u}`, 'Replicate CV (%)', 'Status'], ...res.map((r, i) => [safeCell(r.label), r.signal, Number.isFinite(r.conc) ? r.conc : '', Number.isFinite(cvs[i]) ? cvs[i] : '', r.note])].map(r => r.join('\t')).join('\n'));
+  $('copySamples').onclick = () => copy([['Sample', 'Mean signal', safeCell(`Concentration${u}`), 'Replicate CV (%)', 'Status'], ...res.map((r, i) => [safeCell(r.label), r.signal, Number.isFinite(r.conc) ? r.conc : '', Number.isFinite(cvs[i]) ? cvs[i] : '', r.note])].map(r => r.join('\t')).join('\n'));
 }
 
 async function copy(text) {
