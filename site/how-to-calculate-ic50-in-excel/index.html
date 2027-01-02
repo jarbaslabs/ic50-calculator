@@ -5,11 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>How to Calculate IC50 in Excel: Step-by-Step 4PL Guide</title>
 <meta name="description" content="How to calculate IC50 in Excel: log the doses, normalize, interpolate, then fit a real 4PL curve with Solver. Worked example with formulas you can copy.">
-<link rel="canonical" href="https://ic50.jarbaslabs.dev/how-to-calculate-ic50-in-excel/">
+<link rel="canonical" href="https://ic50.factota.dev/how-to-calculate-ic50-in-excel/">
 <meta property="og:type" content="article">
 <meta property="og:title" content="How to calculate IC50 in Excel (interpolation and 4PL with Solver)">
 <meta property="og:description" content="A worked, step-by-step Excel guide to the IC50, with exact formulas, Solver settings and honest limits. Or paste the same columns into a free calculator.">
-<meta property="og:url" content="https://ic50.jarbaslabs.dev/how-to-calculate-ic50-in-excel/">
+<meta property="og:url" content="https://ic50.factota.dev/how-to-calculate-ic50-in-excel/">
 <meta name="theme-color" content="#1d3557">
 <link rel="stylesheet" href="../style.css">
 <script type="application/ld+json">
@@ -20,7 +20,7 @@
       "@type": "HowTo",
       "name": "How to calculate IC50 in Excel",
       "description": "Calculate an IC50 in Microsoft Excel from dose-response data: log-transform the concentrations, normalize the response, estimate the IC50 by linear interpolation, then fit a four-parameter logistic (4PL) curve with Solver.",
-      "url": "https://ic50.jarbaslabs.dev/how-to-calculate-ic50-in-excel/",
+      "url": "https://ic50.factota.dev/how-to-calculate-ic50-in-excel/",
       "tool": [{ "@type": "HowToTool", "name": "Microsoft Excel with the Solver add-in" }],
       "step": [
         { "@type": "HowToStep", "position": 1, "name": "Take log10 of the concentration", "text": "In a new column, enter =LOG10(A2) and fill down. The 4PL model and the interpolation both work on log concentration." },
@@ -28,7 +28,7 @@
         { "@type": "HowToStep", "position": 3, "name": "Quick estimate by linear interpolation", "text": "Find the two doses whose responses surround 50% and interpolate on the log scale: =10^(C5+(50-D5)*(C6-C5)/(D6-D5)). This is an approximation." },
         { "@type": "HowToStep", "position": 4, "name": "Fit a 4PL curve with Solver", "text": "Put starting values for Bottom, Top, LogIC50 and Hill in cells, compute the curve with =$H$4+($H$5-$H$4)/(1+10^(($H$6-C2)*$H$7)), compute the sum of squares with =SUMXMY2(D2:D9,E2:E9), and let Solver (GRG Nonlinear) minimize it by changing the four parameter cells. The IC50 is =10^H6." }
       ],
-      "publisher": { "@type": "Organization", "name": "Jarbas Labs", "url": "https://jarbaslabs.dev/" }
+      "publisher": { "@type": "Organization", "name": "Factota", "url": "https://factota.dev/" }
     },
     {
       "@type": "FAQPage",
@@ -46,7 +46,7 @@
 <body data-example="excel">
 <a class="skip" href="#guide">Skip to the guide</a>
 <header>
-  <p class="brand"><a class="mark" href="/"><img src="/favicon.svg" alt="" width="24" height="24">IC50 Calculator</a><span class="by">by <a href="https://jarbaslabs.dev/">Jarbas Labs</a></span></p>
+  <p class="brand"><a class="mark" href="/"><img src="/favicon.svg" alt="" width="24" height="24">IC50 Calculator</a><span class="by">by <a href="https://factota.dev/">Factota</a></span></p>
   <h1>How to Calculate IC50 in Excel</h1>
   <p class="lede">A step-by-step guide with formulas you can copy: log the doses, normalize the response, get a quick estimate by
   interpolation, then fit a real four-parameter logistic (4PL) curve with Solver. At the end you can paste the same two columns into a
@@ -55,7 +55,7 @@
     <li>Fit validated against R <code>drc</code></li>
     <li>Runs in your browser, data never uploaded</li>
     <li>No sign-up</li>
-    <li><a href="https://github.com/jarbaslabs/ic50-calculator">Open source (MIT)</a></li>
+    <li><a href="https://github.com/factotalabs/ic50-calculator">Open source (MIT)</a></li>
   </ul>
 </header>
 
@@ -246,7 +246,7 @@
 </main>
 
 <footer>
-  <p>By <a href="https://jarbaslabs.dev/">Jarbas Labs</a>. Free to use. Always check results that go into a paper.
+  <p>By <a href="https://factota.dev/">Factota</a>. Free to use. Always check results that go into a paper.
   Also: <a href="/">IC50 calculator online</a>, <a href="/ec50-calculator/">EC50 calculator online</a>, <a href="/4pl-calculator/">4PL calculator (ELISA standard curve)</a>,
   <a href="/graphpad-prism-alternative/">free GraphPad Prism alternative online</a>. Hill slope: <a href="/hill-slope/">hill slope calculator (dose response)</a>.</p>
   <p class="hint">Microsoft Excel is a trademark of Microsoft; GraphPad Prism is a trademark of GraphPad Software. Not affiliated. ELISA: <a href="/elisa-standard-curve-calculator/">ELISA standard curve calculator</a>.</p>

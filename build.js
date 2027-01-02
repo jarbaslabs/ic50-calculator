@@ -1,4 +1,4 @@
-// Builds dist/ (deployed as the Worker "ic50" at ic50.jarbaslabs.dev): site/* plus src/* as lib/.
+// Builds dist/ (deployed as the Worker "ic50" at ic50.factota.dev): site/* plus src/* as lib/.
 // Optional: set CF_BEACON_TOKEN to turn the commented Cloudflare Web Analytics placeholder into a live beacon.
 import { cpSync, rmSync, mkdirSync, readFileSync, writeFileSync, readdirSync, statSync } from 'node:fs';
 const root = new URL('.', import.meta.url);

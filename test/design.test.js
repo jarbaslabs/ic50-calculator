@@ -16,8 +16,8 @@ test('every page has the same header frame, one H1 and the trust line', () => {
     const h = read(p);
     assert.equal((h.match(/<h1[\s>]/g) || []).length, 1, p);
     assert.match(h, /<a class="mark" href="\/"><img src="\/favicon.svg" alt="" width="24" height="24">IC50 Calculator<\/a>/, p);
-    assert.match(h, /<ul class="trust"[^>]*>[\s\S]*validated against R <code>drc<\/code>[\s\S]*github\.com\/jarbaslabs\/ic50-calculator[\s\S]*<\/ul>/, p);
-    assert.match(h, /<link rel="canonical" href="https:\/\/ic50\.jarbaslabs\.dev\//, p);
+    assert.match(h, /<ul class="trust"[^>]*>[\s\S]*validated against R <code>drc<\/code>[\s\S]*github\.com\/factotalabs\/ic50-calculator[\s\S]*<\/ul>/, p);
+    assert.match(h, /<link rel="canonical" href="https:\/\/ic50\.factota\.dev\//, p);
     assert.match(h, /<!-- Cloudflare Web Analytics:/, p);
     assert.doesNotMatch(h, /\b(alert|confirm|prompt)\(/, p);
   }

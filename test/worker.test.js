@@ -7,7 +7,7 @@ import { MAX_POINTS, MAX_SAMPLES } from '../worker/tools.js';
 import { fit4pl } from '../src/fit4pl.js';
 import { readFileSync, existsSync } from 'node:fs';
 
-const BASE = 'https://ic50.jarbaslabs.dev';
+const BASE = 'https://ic50.factota.dev';
 const ASSETS = { fetch: async () => new Response('asset', { status: 200 }) };
 const env = (limited = false, calls = []) => ({ ASSETS, LIMITER: { idFromName: (k) => k, get: (id) => ({ fetch: async () => { calls.push(id); return Response.json({ success: !limited }); } }) } });
 const post = (path, body, e = env(), headers = {}) => worker.fetch(new Request(BASE + path, { method: 'POST', headers: { 'Content-Type': 'application/json', ...headers }, body: typeof body === 'string' ? body : JSON.stringify(body) }), e);
@@ -80,7 +80,7 @@ test('interpolate_samples from curve parameters and from standards, with flags a
   assert.equal(by.S2.status, 'below'); assert.equal(by.S2.concentration, null);
   assert.equal(by.S3.status, 'above');
   assert.equal(by.S4.status, 'extrapolated');
-  // more than 2x past the standards: null, flagged
+  // more than 2x past the standards: null, flagged (item e of the friction queue)
   const far = (await rpc('tools/call', { name: 'interpolate_samples', arguments: { curve, samples: [{ name: 'hi', y: 2.45 }, { name: 'lo', y: 0.06 }] } })).body.result.structuredContent;
   assert.deepEqual(far.results.map((x) => [x.status, x.concentration]), [['above', null], ['below', null]]);
   assert.ok(Math.abs(by.S5.concentration - 1000) < 1e-6);
@@ -236,11 +236,11 @@ test('wrangler.jsonc and registry/server.json', () => {
     assert.equal(w.migrations[0].new_sqlite_classes[0], 'Limiter');
   }
   const s = JSON.parse(readFileSync(new URL('../registry/server.json', import.meta.url), 'utf8'));
-  assert.equal(s.name, 'dev.jarbaslabs.ic50/ic50-calculator');
+  assert.equal(s.name, 'dev.factota.ic50/ic50-calculator');
   assert.ok(s.description.length <= 100);
-  assert.deepEqual(s.remotes, [{ type: 'streamable-http', url: 'https://ic50.jarbaslabs.dev/mcp' }]);
+  assert.deepEqual(s.remotes, [{ type: 'streamable-http', url: 'https://ic50.factota.dev/mcp' }]);
   assert.equal(s.version, '0.1.1');
-  assert.match(readFileSync(new URL('../site/llms.txt', import.meta.url), 'utf8'), /ic50\.jarbaslabs\.dev\/mcp/);
+  assert.match(readFileSync(new URL('../site/llms.txt', import.meta.url), 'utf8'), /ic50\.factota\.dev\/mcp/);
 });
 
 test('tools declare read-only, idempotent, closed-world annotations', async () => {

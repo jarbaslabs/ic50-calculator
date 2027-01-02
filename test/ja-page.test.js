@@ -17,18 +17,18 @@ test('Japanese page: lang ja, keyword in title/H1, canonical, description', () =
   const desc = ja.match(/<meta name="description" content="([^"]+)">/)[1];
   assert.match(desc, /IC50/); assert.match(desc, /計算/);
   assert.ok(desc.length <= 160, `description ${desc.length}`);
-  assert.match(ja, /<link rel="canonical" href="https:\/\/ic50\.jarbaslabs\.dev\/ja\/">/);
+  assert.match(ja, /<link rel="canonical" href="https:\/\/ic50\.factota\.dev\/ja\/">/);
   assert.match(ja, /<!-- Cloudflare Web Analytics:/);
   assert.match(ja, /<a class="mark" href="\/ja\/"><img src="\/favicon.svg" alt="" width="24" height="24">IC50 Calculator<\/a>/);
-  assert.match(ja, /<ul class="trust"[^>]*>[\s\S]*<code>drc<\/code>[\s\S]*github\.com\/jarbaslabs\/ic50-calculator[\s\S]*<\/ul>/);
-  assert.ok(!/\/Users\/|[\w.+-]+@(?!jarbaslabs\.dev)[\w-]+\.[a-z]{2,}/i.test(ja), 'no local paths or outside e-mails');
+  assert.match(ja, /<ul class="trust"[^>]*>[\s\S]*<code>drc<\/code>[\s\S]*github\.com\/factotalabs\/ic50-calculator[\s\S]*<\/ul>/);
+  assert.ok(!/\/Users\/|[\w.+-]+@(?!factota\.dev)[\w-]+\.[a-z]{2,}/i.test(ja), 'no local paths or outside e-mails');
 });
 
 test('hreflang is reciprocal between / and /ja/ with x-default on /', () => {
   for (const h of [root, ja]) {
-    assert.match(h, /<link rel="alternate" hreflang="ja" href="https:\/\/ic50\.jarbaslabs\.dev\/ja\/">/);
-    assert.match(h, /<link rel="alternate" hreflang="en" href="https:\/\/ic50\.jarbaslabs\.dev\/">/);
-    assert.match(h, /<link rel="alternate" hreflang="x-default" href="https:\/\/ic50\.jarbaslabs\.dev\/">/);
+    assert.match(h, /<link rel="alternate" hreflang="ja" href="https:\/\/ic50\.factota\.dev\/ja\/">/);
+    assert.match(h, /<link rel="alternate" hreflang="en" href="https:\/\/ic50\.factota\.dev\/">/);
+    assert.match(h, /<link rel="alternate" hreflang="x-default" href="https:\/\/ic50\.factota\.dev\/">/);
   }
   const rootFooter = root.slice(root.indexOf('<footer'), root.indexOf('</footer>'));
   const jaFooter = ja.slice(ja.indexOf('<footer'), ja.indexOf('</footer>'));
@@ -58,7 +58,7 @@ test('the default example still fits as an IC50 (same engine as /)', () => {
 test('JSON-LD parses, FAQPage in Japanese, no unsupported claims', () => {
   const ld = JSON.parse(ja.match(/<script type="application\/ld\+json">([\s\S]+?)<\/script>/)[1]);
   const app_ = ld['@graph'].find(n => n['@type'] === 'WebApplication');
-  assert.equal(app_.url, 'https://ic50.jarbaslabs.dev/ja/');
+  assert.equal(app_.url, 'https://ic50.factota.dev/ja/');
   assert.equal(app_.inLanguage, 'ja');
   const faq = ld['@graph'].find(n => n['@type'] === 'FAQPage');
   assert.ok(faq.mainEntity.length >= 3 && faq.mainEntity.length <= 5);
@@ -78,9 +78,9 @@ test('Japanese system font stack, no web font; sitemaps and llms.txt list /ja/',
   // sitemap-entry.xml exists only in the deploy copy; checked only when present.
   for (const f of ['sitemap.xml', 'sitemap-entry.xml']) {
     if (!existsSync(new URL('../site/' + f, import.meta.url))) continue;
-    assert.match(read(f), /<loc>https:\/\/ic50\.jarbaslabs\.dev\/ja\/<\/loc>/, f);
+    assert.match(read(f), /<loc>https:\/\/ic50\.factota\.dev\/ja\/<\/loc>/, f);
   }
-  assert.match(read('llms.txt'), /https:\/\/ic50\.jarbaslabs\.dev\/ja\//);
+  assert.match(read('llms.txt'), /https:\/\/ic50\.factota\.dev\/ja\//);
   // no inline scripts besides JSON-LD (CSP script-src 'self')
   assert.equal([...ja.matchAll(/<script(?![^>]*(type="application\/ld\+json"|src="\.\.\/app\.js"))[^>]*>/g)].filter(m => !m[0].includes('beacon')).length, 0);
 });

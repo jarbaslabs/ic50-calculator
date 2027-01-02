@@ -11,7 +11,7 @@ const read = p => readFileSync(new URL('../site/' + p, import.meta.url), 'utf8')
 const html = read('elisa-standard-curve-calculator/index.html');
 const js = read('4pl.js');
 const ex = name => js.match(new RegExp(`const ${name} = \`([^\`]+)\``))[1].replace(/\\t/g, '\t');
-const URL_ = 'https://ic50.jarbaslabs.dev/elisa-standard-curve-calculator/';
+const URL_ = 'https://ic50.factota.dev/elisa-standard-curve-calculator/';
 
 test('ELISA page: title, H1, description, canonical, JSON-LD, script and analytics placeholder', () => {
   const title = html.match(/<title>([^<]+)<\/title>/)[1];
@@ -32,7 +32,7 @@ test('ELISA page: title, H1, description, canonical, JSON-LD, script and analyti
   for (const id of new Set([...js.matchAll(/\$\('([A-Za-z0-9]+)'\)/g)].map(m => m[1]))) assert.match(html, new RegExp(`id="${id}"`), `missing #${id}`);
   // honest: never promises what the engine does not do
   assert.doesNotMatch(html.replace(/<h3>What it does not do[\s\S]*?<\/p>/, ''), /5PL|5-parameter|multiple plates|several plates/i);
-  assert.ok(!/\/Users\/|[\w.+-]+@(?!jarbaslabs\.dev)[\w-]+\.[a-z]{2,}/i.test(html), 'no local paths or outside e-mails');
+  assert.ok(!/\/Users\/|[\w.+-]+@(?!factota\.dev)[\w-]+\.[a-z]{2,}/i.test(html), 'no local paths or outside e-mails');
 });
 
 test('every other page links the ELISA page in its footer; sitemaps and llms.txt list it', () => {

@@ -3,25 +3,25 @@
 Free online IC50 / EC50 calculator: paste dose-response data, get a four-parameter logistic (4PL) fit and a
 journal-sized figure. Everything runs in your browser: no account, no upload, no cookies.
 
-**Use it: https://ic50.jarbaslabs.dev/**
+**Use it: https://ic50.factota.dev/**
 
-- [IC50 calculator](https://ic50.jarbaslabs.dev/) (inhibition curves)
-- [EC50 calculator](https://ic50.jarbaslabs.dev/ec50-calculator/) (agonist / activation curves)
-- [4PL calculator / ELISA standard curve](https://ic50.jarbaslabs.dev/4pl-calculator/) (fit standards, back-calculate unknown samples with dilution factor and out-of-range flags)
-- [ELISA standard curve calculator](https://ic50.jarbaslabs.dev/elisa-standard-curve-calculator/) (4PL standard curve, unknowns with dilution, replicate %CV per standard and sample, flagged above 20%)
-- [Free GraphPad Prism alternative](https://ic50.jarbaslabs.dev/graphpad-prism-alternative/) (what it does and does not do vs Prism)
-- [How to calculate IC50 in Excel](https://ic50.jarbaslabs.dev/how-to-calculate-ic50-in-excel/) (log10, normalization, 4PL with Solver, limits)
-- [Hill slope calculator](https://ic50.jarbaslabs.dev/hill-slope/) (fit or fix the Hill coefficient, what its sign and size mean)
-- [IC50 計算サイト (Japanese)](https://ic50.jarbaslabs.dev/ja/) (same calculator, errors and warnings in Japanese)
+- [IC50 calculator](https://ic50.factota.dev/) (inhibition curves)
+- [EC50 calculator](https://ic50.factota.dev/ec50-calculator/) (agonist / activation curves)
+- [4PL calculator / ELISA standard curve](https://ic50.factota.dev/4pl-calculator/) (fit standards, back-calculate unknown samples with dilution factor and out-of-range flags)
+- [ELISA standard curve calculator](https://ic50.factota.dev/elisa-standard-curve-calculator/) (4PL standard curve, unknowns with dilution, replicate %CV per standard and sample, flagged above 20%)
+- [Free GraphPad Prism alternative](https://ic50.factota.dev/graphpad-prism-alternative/) (what it does and does not do vs Prism)
+- [How to calculate IC50 in Excel](https://ic50.factota.dev/how-to-calculate-ic50-in-excel/) (log10, normalization, 4PL with Solver, limits)
+- [Hill slope calculator](https://ic50.factota.dev/hill-slope/) (fit or fix the Hill coefficient, what its sign and size mean)
+- [IC50 計算サイト (Japanese)](https://ic50.factota.dev/ja/) (same calculator, errors and warnings in Japanese)
 
 ## API and MCP server (for AI agents)
 Same engine, no key, no account (30 calls/min per IP; up to 400 points per fit, 2000 samples):
-- Remote MCP (Streamable HTTP, stateless): `https://ic50.jarbaslabs.dev/mcp`, tools `fit_dose_response` and
-  `interpolate_samples`. Listed in the official MCP Registry as `dev.jarbaslabs.ic50/ic50-calculator`.
-- REST: `POST /api/fit` and `POST /api/interpolate`, described in [openapi.json](https://ic50.jarbaslabs.dev/openapi.json);
-  summary for LLMs in [llms.txt](https://ic50.jarbaslabs.dev/llms.txt).
+- Remote MCP (Streamable HTTP, stateless): `https://ic50.factota.dev/mcp`, tools `fit_dose_response` and
+  `interpolate_samples`. Listed in the official MCP Registry as `dev.factota.ic50/ic50-calculator`.
+- REST: `POST /api/fit` and `POST /api/interpolate`, described in [openapi.json](https://ic50.factota.dev/openapi.json);
+  summary for LLMs in [llms.txt](https://ic50.factota.dev/llms.txt).
 
-    curl -s https://ic50.jarbaslabs.dev/api/fit -H 'Content-Type: application/json' \
+    curl -s https://ic50.factota.dev/api/fit -H 'Content-Type: application/json' \
       -d '{"doses":[0.01,0.1,1,10,100,1000],"responses":[100,95,70,30,5,1]}'
 
 Code in `worker/` (Cloudflare Worker: routing, MCP, tools, OpenAPI, per-IP limiter as a Durable Object) and
@@ -61,4 +61,4 @@ Node 24, no dependencies.
 - `registry/server.json` MCP Registry entry
 - `tools/make-favicon.js` regenerates the favicons
 
-Issues and corrections welcome. MIT licensed. By [Jarbas Labs](https://jarbaslabs.dev/).
+Issues and corrections welcome. MIT licensed. By [Factota](https://factota.dev/).

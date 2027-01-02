@@ -11,11 +11,11 @@ test('page targets the channel keywords and has SEO basics', () => {
   assert.match(html, /<title>IC50 Calculator Online/);
   assert.match(html, /<h1>IC50 Calculator Online<\/h1>/);
   assert.match(html, /free GraphPad Prism alternative for dose-response/i);
-  assert.match(html, /rel="canonical" href="https:\/\/ic50.jarbaslabs.dev\/"/);
+  assert.match(html, /rel="canonical" href="https:\/\/ic50.factota.dev\/"/);
   assert.match(html, /"@type": "WebApplication"/);
   assert.match(html, /"@type": "FAQPage"/);
   assert.match(html, /Cloudflare Web Analytics/);
-  assert.ok(!/\/Users\/|[\w.+-]+@(?!jarbaslabs\.dev)[\w-]+\.[a-z]{2,}/i.test(html + app), 'no local paths or outside e-mails');
+  assert.ok(!/\/Users\/|[\w.+-]+@(?!factota\.dev)[\w-]+\.[a-z]{2,}/i.test(html + app), 'no local paths or outside e-mails');
   for (const id of [...app.matchAll(/\$\('([a-zA-Z0-9]+)'\)/g)].map(m => m[1])) assert.match(html, new RegExp(`id="${id}"`), `missing #${id}`);
 });
 

@@ -8,7 +8,7 @@ const read = p => readFileSync(new URL(p, import.meta.url), 'utf8');
 const html = read('../site/how-to-calculate-ic50-in-excel/index.html');
 const app = read('../site/app.js');
 const sitemap = read('../site/sitemap.xml');
-const URL_ = 'https://ic50.jarbaslabs.dev/how-to-calculate-ic50-in-excel/';
+const URL_ = 'https://ic50.factota.dev/how-to-calculate-ic50-in-excel/';
 const check = k => html.match(new RegExp(`data-check="${k}">([^<]+)<`))[1];
 
 // The guide's table, parsed from the page: [conc, signal, log10, %].
@@ -36,7 +36,7 @@ test('Excel page has SEO basics for "how to calculate ic50 in excel"', () => {
   assert.match(html, /<!-- Cloudflare Web Analytics/);
   assert.match(html, /<body data-example="excel">/);
   assert.match(html, /src="\.\.\/app\.js"/);
-  assert.ok(!/\/Users\/|[\w.+-]+@(?!jarbaslabs\.dev)[\w-]+\.[a-z]{2,}/i.test(html), 'no local paths or outside e-mails');
+  assert.ok(!/\/Users\/|[\w.+-]+@(?!factota\.dev)[\w-]+\.[a-z]{2,}/i.test(html), 'no local paths or outside e-mails');
   assert.ok(!/TIFF|EC10|EC90|1\/Y|weighted fit|multiple curves/i.test(html), 'no unsupported claims');
 });
 

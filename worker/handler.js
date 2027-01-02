@@ -5,7 +5,7 @@ import { fitDoseResponse, interpolateSamples, InputError } from './tools.js';
 import { OPENAPI } from './openapi.js';
 
 export const MAX_BODY = 256 * 1024;
-// Public Ed25519 key for the official MCP Registry HTTP auth (same Jarbas Labs key as license-as-of).
+// Public Ed25519 key for the official MCP Registry HTTP auth (same Factota key as license-as-of).
 export const REGISTRY_AUTH = 'v=MCPv1; k=ed25519; p=ejaMT/Pe9196doYWJ22ncHyDisrBXZjxrrMVxvJ0wIs=';
 const LIMITED = 'rate limited: max 30 calls per minute per IP, try again in a minute';
 

@@ -4,7 +4,7 @@ import worker from '../worker/index.js';
 import { uaToken } from '../worker/handler.js';
 import { readFileSync, existsSync } from 'node:fs';
 
-const BASE = 'https://ic50.jarbaslabs.dev';
+const BASE = 'https://ic50.factota.dev';
 const ASSETS = { fetch: async () => new Response('asset', { status: 200 }) };
 const lim = (ok = true) => ({ idFromName: (k) => k, get: () => ({ fetch: async () => Response.json({ success: ok }) }) });
 const post = (path, body, e) => worker.fetch(new Request(BASE + path, { method: 'POST', headers: { 'Content-Type': 'application/json', 'User-Agent': 'python-httpx/0.28.1' }, body: typeof body === 'string' ? body : JSON.stringify(body) }), e);

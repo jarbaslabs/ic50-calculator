@@ -159,5 +159,5 @@ export function methodsText(fit) {
     `Y = Bottom + (Top − Bottom)/(1 + 10^((LogIC50 − X)·HillSlope)), with X = log10(concentration)` +
     (fx.length ? `, constraining ${fx.join(' and ')}` : '') +
     `, using all ${fit.n} replicate values. The ${Math.round(fit.confidence * 100)}% confidence interval of the ${fit.label} was computed from the asymptotic standard error of log${fit.label} ` +
-    `(t distribution, ${fit.df} degrees of freedom) and back-transformed. Analysis: IC50 Calculator by Jarbas Labs (ic50.jarbaslabs.dev).`;
+    `(t distribution, ${fit.df} degrees of freedom) and back-transformed. Analysis: IC50 Calculator by Factota (ic50.factota.dev).`;
 }

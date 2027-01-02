@@ -2,7 +2,7 @@
 import { TOOLS, publicTools, InputError } from './tools.js';
 
 export const VERSIONS = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05'];
-export const SERVER = { name: 'ic50-calculator', title: 'IC50 Calculator (4PL)', version: '0.1.1', websiteUrl: 'https://ic50.jarbaslabs.dev/' };
+export const SERVER = { name: 'ic50-calculator', title: 'IC50 Calculator (4PL)', version: '0.1.1', websiteUrl: 'https://ic50.factota.dev/' };
 const INSTRUCTIONS = 'Dose-response math for data analysis agents. fit_dose_response fits one 4PL curve and returns IC50/EC50 with a 95% CI, Hill slope, plateaus, R² and warnings. interpolate_samples back-calculates unknown sample concentrations from a 4PL standard curve (ELISA). One curve per call, 4PL only. Free, no key; 30 tool calls per minute per IP.';
 
 const validId = (id) => typeof id === 'string' || (typeof id === 'number' && Number.isFinite(id)) || id === null;

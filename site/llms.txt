@@ -1,19 +1,19 @@
 # IC50 Calculator Online (4PL)
 
-> Free IC50 / EC50 calculator: four-parameter logistic (4PL) dose-response fit with the 95% CI of the IC50, Hill slope, plateaus and R², plus inverse 4PL for ELISA standard curves. No account, no key. By Jarbas Labs.
+> Free IC50 / EC50 calculator: four-parameter logistic (4PL) dose-response fit with the 95% CI of the IC50, Hill slope, plateaus and R², plus inverse 4PL for ELISA standard curves. No account, no key. By Factota.
 
 ## For agents
-- [Remote MCP](https://ic50.jarbaslabs.dev/mcp): Streamable HTTP (stateless, JSON). Tools: fit_dose_response(doses[], responses[], fix_bottom?, fix_top?, fix_hill?) and interpolate_samples(curve or doses/responses, samples[{name, y}], dilution?).
-- [JSON API](https://ic50.jarbaslabs.dev/openapi.json): POST /api/fit and POST /api/interpolate, same inputs as the MCP tools.
+- [Remote MCP](https://ic50.factota.dev/mcp): Streamable HTTP (stateless, JSON). Tools: fit_dose_response(doses[], responses[], fix_bottom?, fix_top?, fix_hill?) and interpolate_samples(curve or doses/responses, samples[{name, y}], dilution?).
+- [JSON API](https://ic50.factota.dev/openapi.json): POST /api/fit and POST /api/interpolate, same inputs as the MCP tools.
 - Limits: one curve per call, 4PL only (no 5PL, no shared/global fits), max 400 data points per fit, 2000 samples per interpolation, 256 KB body, 30 calls per minute per IP (HTTP 429 with Retry-After: 60).
 
 ## Pages
-- [IC50 calculator online](https://ic50.jarbaslabs.dev/)
-- [EC50 calculator online](https://ic50.jarbaslabs.dev/ec50-calculator/)
-- [4PL calculator online (ELISA standard curve)](https://ic50.jarbaslabs.dev/4pl-calculator/)
-- [ELISA standard curve calculator (4PL)](https://ic50.jarbaslabs.dev/elisa-standard-curve-calculator/)
-- [Hill slope calculator](https://ic50.jarbaslabs.dev/hill-slope/)
-- [Free GraphPad Prism alternative online](https://ic50.jarbaslabs.dev/graphpad-prism-alternative/)
-- [How to calculate IC50 in Excel](https://ic50.jarbaslabs.dev/how-to-calculate-ic50-in-excel/)
-- [IC50 計算サイト (Japanese)](https://ic50.jarbaslabs.dev/ja/)
-- [Source code (MIT)](https://github.com/jarbaslabs/ic50-calculator)
+- [IC50 calculator online](https://ic50.factota.dev/)
+- [EC50 calculator online](https://ic50.factota.dev/ec50-calculator/)
+- [4PL calculator online (ELISA standard curve)](https://ic50.factota.dev/4pl-calculator/)
+- [ELISA standard curve calculator (4PL)](https://ic50.factota.dev/elisa-standard-curve-calculator/)
+- [Hill slope calculator](https://ic50.factota.dev/hill-slope/)
+- [Free GraphPad Prism alternative online](https://ic50.factota.dev/graphpad-prism-alternative/)
+- [How to calculate IC50 in Excel](https://ic50.factota.dev/how-to-calculate-ic50-in-excel/)
+- [IC50 計算サイト (Japanese)](https://ic50.factota.dev/ja/)
+- [Source code (MIT)](https://github.com/factotalabs/ic50-calculator)

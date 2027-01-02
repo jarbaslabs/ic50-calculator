@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { handle } from '../worker/handler.js';
 
-const post = (path, body) => handle(new Request('https://ic50.jarbaslabs.dev' + path, { method: 'POST', body }), {});
+const post = (path, body) => handle(new Request('https://ic50.factota.dev' + path, { method: 'POST', body }), {});
 
 test('security: all-null responses are a 400 on both endpoints, not a 500', async () => {
   const N = Array.from({ length: 400 }, (_, i) => i + 1);

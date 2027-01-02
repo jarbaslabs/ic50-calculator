@@ -27,7 +27,10 @@ export function inverse4pl(p, y) {
  */
 export const FAR = 2;
 export function backCalculate(fit, samples, opts = {}) {
-  const dil = opts.dilution === undefined || opts.dilution === '' ? 1 : Number(opts.dilution);
+  // Plain decimals only (2, 2.5, 1e3): Number() would also take '0x10' (=16), '0b11', '0o7' as valid.
+  const raw = opts.dilution;
+  if (typeof raw === 'string' && raw.trim() !== '' && !/^\s*\+?(\d+(\.\d*)?|\.\d+)([eE][+-]?\d+)?\s*$/.test(raw)) throw new Error('dilution factor must be a number greater than 0');
+  const dil = raw === undefined || raw === '' ? 1 : Number(raw);
   if (!Number.isFinite(dil) || dil <= 0) throw new Error('dilution factor must be a number greater than 0');
   const doses = fit.summary.map(s => s.dose);
   let cMin = Infinity, cMax = -Infinity;

@@ -17,7 +17,7 @@ test('EC50 page has SEO basics for "ec50 calculator online"', () => {
   assert.ok(desc.length <= 155, `description ${desc.length}`);
   assert.match(desc, /EC50 calculator online/i);
   assert.match(html, /<h1>EC50 Calculator Online<\/h1>/);
-  assert.match(html, /rel="canonical" href="https:\/\/ic50\.jarbaslabs\.dev\/ec50-calculator\/"/);
+  assert.match(html, /rel="canonical" href="https:\/\/ic50\.factota\.dev\/ec50-calculator\/"/);
   assert.match(html, /"@type": "WebApplication"/);
   assert.match(html, /"@type": "FAQPage"/);
   const ld = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]+?)<\/script>/)[1]);
@@ -27,7 +27,7 @@ test('EC50 page has SEO basics for "ec50 calculator online"', () => {
   assert.match(html, /<body data-example="ec50">/);
   assert.match(html, /href="\.\.\/style\.css"/);
   assert.match(html, /src="\.\.\/app\.js"/);
-  assert.ok(!/\/Users\/|[\w.+-]+@(?!jarbaslabs\.dev)[\w-]+\.[a-z]{2,}/i.test(html), 'no local paths or outside e-mails');
+  assert.ok(!/\/Users\/|[\w.+-]+@(?!factota\.dev)[\w-]+\.[a-z]{2,}/i.test(html), 'no local paths or outside e-mails');
 });
 
 test('EC50 page does not claim features the engine lacks', () => {
@@ -39,7 +39,7 @@ test('EC50 page does not claim features the engine lacks', () => {
 test('root and EC50 pages link to each other; sitemap lists the EC50 page', () => {
   assert.match(root, /href="\/ec50-calculator\/"/);
   assert.match(html, /href="\/"/);
-  assert.match(sitemap, /<loc>https:\/\/ic50\.jarbaslabs\.dev\/ec50-calculator\/<\/loc>/);
+  assert.match(sitemap, /<loc>https:\/\/ic50\.factota\.dev\/ec50-calculator\/<\/loc>/);
 });
 
 test('every element app.js looks up exists in the EC50 page', () => {

@@ -16,10 +16,10 @@ test('Prism alternative page has SEO basics for "graphpad prism alternative onli
   assert.ok(desc.length <= 155, `description ${desc.length}`);
   assert.match(desc, /GraphPad Prism alternative online/i);
   assert.match(html, /<h1>Free GraphPad Prism Alternative Online<\/h1>/);
-  assert.match(html, /rel="canonical" href="https:\/\/ic50\.jarbaslabs\.dev\/graphpad-prism-alternative\/"/);
+  assert.match(html, /rel="canonical" href="https:\/\/ic50\.factota\.dev\/graphpad-prism-alternative\/"/);
   assert.match(html, /<!-- Cloudflare Web Analytics/);
   assert.match(html, /href="\.\.\/style\.css"/);
-  assert.ok(!/\/Users\/|[\w.+-]+@(?!jarbaslabs\.dev)[\w-]+\.[a-z]{2,}/i.test(html), 'no local paths or outside e-mails');
+  assert.ok(!/\/Users\/|[\w.+-]+@(?!factota\.dev)[\w-]+\.[a-z]{2,}/i.test(html), 'no local paths or outside e-mails');
 });
 
 test('FAQPage schema with the four questions, and the trademark disclaimer', () => {
@@ -56,5 +56,5 @@ test('no promises the engine cannot keep; Prism price has its source and date', 
 
 test('the other pages link to it and the sitemap lists it', () => {
   for (const p of ['index.html', 'ec50-calculator/index.html', '4pl-calculator/index.html']) assert.match(read(p), /href="\/graphpad-prism-alternative\/"/, p);
-  assert.match(sitemap, /<loc>https:\/\/ic50\.jarbaslabs\.dev\/graphpad-prism-alternative\/<\/loc>/);
+  assert.match(sitemap, /<loc>https:\/\/ic50\.factota\.dev\/graphpad-prism-alternative\/<\/loc>/);
 });

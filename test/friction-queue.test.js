@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import worker from '../worker/index.js';
 import { fitDoseResponse, checkCurveData } from '../worker/tools.js';
 
-const BASE = 'https://ic50.jarbaslabs.dev';
+const BASE = 'https://ic50.factota.dev';
 const env = { ASSETS: { fetch: async () => new Response('asset') } };
 const post = (path, body) => worker.fetch(new Request(BASE + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body }), env);
 const doses = [0.01, 0.03, 0.1, 0.3, 1, 3, 10];

@@ -27,7 +27,7 @@ test('4PL page has SEO basics for "4pl calculator online" / ELISA standard curve
   assert.ok(desc.length <= 160, `description ${desc.length}`);
   assert.match(desc, /4PL calculator online/i);
   assert.match(html, /<h1>4PL Calculator Online: ELISA Standard Curve<\/h1>/);
-  assert.match(html, /rel="canonical" href="https:\/\/ic50\.jarbaslabs\.dev\/4pl-calculator\/"/);
+  assert.match(html, /rel="canonical" href="https:\/\/ic50\.factota\.dev\/4pl-calculator\/"/);
   const ld = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]+?)<\/script>/)[1]);
   const types = ld['@graph'].map(n => n['@type']);
   assert.deepEqual(types, ['WebApplication', 'FAQPage']);
@@ -35,7 +35,7 @@ test('4PL page has SEO basics for "4pl calculator online" / ELISA standard curve
   assert.match(html, /<!-- Cloudflare Web Analytics: replace TOKEN[\s\S]*?-->/);
   assert.match(html, /src="\.\.\/4pl\.js"/);
   assert.match(html, /href="\.\.\/style\.css"/);
-  assert.ok(!/\/Users\/|[\w.+-]+@(?!jarbaslabs\.dev)[\w-]+\.[a-z]{2,}/i.test(html + js), 'no local paths or outside e-mails');
+  assert.ok(!/\/Users\/|[\w.+-]+@(?!factota\.dev)[\w-]+\.[a-z]{2,}/i.test(html + js), 'no local paths or outside e-mails');
 });
 
 test('4PL page does not claim features that do not exist', () => {
@@ -52,7 +52,7 @@ test('pages link both ways; sitemap lists the 4PL page', () => {
   assert.match(html, /href="\/ec50-calculator\/"/);
   assert.match(root, /href="\/4pl-calculator\/"/);
   assert.match(ec50, /href="\/4pl-calculator\/"/);
-  assert.match(sitemap, /<loc>https:\/\/ic50\.jarbaslabs\.dev\/4pl-calculator\/<\/loc>/);
+  assert.match(sitemap, /<loc>https:\/\/ic50\.factota\.dev\/4pl-calculator\/<\/loc>/);
 });
 
 test('every element 4pl.js looks up exists in the page', () => {

@@ -60,3 +60,19 @@ test('favicon.ico is a valid 32x32 ICO and favicon.svg exists', () => {
   const svg = readFileSync(new URL('../site/favicon.svg', import.meta.url), 'utf8');
   assert.match(svg, /^<svg xmlns="http:\/\/www.w3.org\/2000\/svg"/);
 });
+
+// 01/01 (segurança, baixo): the dilution field took '0x10' as 16 through Number().
+import { backCalculate as bcDil } from '../src/inverse4pl.js';
+import { fit4pl as fitDil } from '../src/fit4pl.js';
+test('dilution factor: hex/binary/octal refused, plain decimals kept', () => {
+  const doses = [0.1, 1, 10, 100, 1000, 10000], resp = doses.map(d => 0.1 + 2 / (1 + (100 / d)));
+  const f = fitDil(doses, resp.map(r => [r]));
+  for (const bad of ['0x10', '0b11', '0o7', '1,5', 'abc', 'Infinity', '-2', '0']) {
+    assert.throws(() => bcDil(f, [{ label: 's', signals: [1] }], { dilution: bad }), /dilution/, bad);
+  }
+  for (const [ok, k] of [['2', 2], ['2.5', 2.5], ['1e3', 1000], ['.5', 0.5], [' 10 ', 10]]) {
+    const one = bcDil(f, [{ label: 's', signals: [1] }], { dilution: '1' })[0].conc;
+    const r = bcDil(f, [{ label: 's', signals: [1] }], { dilution: ok })[0].conc;
+    assert.ok(Math.abs(r / one - k) < 1e-9, ok);
+  }
+});
